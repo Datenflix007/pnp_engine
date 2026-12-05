@@ -1,10 +1,10 @@
-/**
- * Kennzeichnet das gemeinsame, framework-unabhängige Domänenpaket.
- *
- * Fachliche Typen bleiben frei von Datenbank-, Server- und UI-Abhängigkeiten.
- */
-export const SHARED_PACKAGE_NAME = '@pnp-engine/shared' as const;
-
-export * from './domain.js';
-export * from './hello.js';
+export * from './world.js';
+export * from './factory.js';
+export * from './dice.js';
+export * from './session.js';
+export * from './commands.js';
+export * from './reducer.js';
 export * from './projections.js';
+export * from './npc-ai.js';
+export * from './demo-world.js';
+export * from './protocol.js';

@@ -3,6 +3,7 @@ TODO.md
 # Installierte Abhängigkeiten und generierte Prüfausgaben.
 node_modules/
 dist/
+dist-pages/
 coverage/
 .vite/
 playwright-report/

@@ -2,19 +2,14 @@
   "name": "pnp-engine",
   "version": "0.0.0",
   "private": true,
-  "description": "Lokale Spielleitungs-Engine für Pen-and-Paper- und Party-Sessions.",
+  "description": "Lokale Spielleitungs-Engine für Pen-and-Paper-Runden im WLAN.",
   "packageManager": "pnpm@10.28.1",
   "engines": {
     "node": ">=22.22.0",
     "pnpm": ">=10.28.1"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3"
-    ]
-  },
   "scripts": {
-    "dev": "pnpm --recursive --parallel --if-present run dev",
+    "dev": "pnpm --filter @pnp-engine/shared run build && pnpm --recursive --parallel --if-present run dev",
     "build": "pnpm --recursive --if-present run build",
     "format": "prettier --write . --ignore-unknown",
     "format:check": "prettier --check . --ignore-unknown",
@@ -22,7 +17,9 @@
     "typecheck": "tsc --noEmit --project tsconfig.json",
     "typecheck:packages": "pnpm --recursive --if-present run typecheck",
     "test": "pnpm run build && vitest run --passWithNoTests",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run typecheck:packages && pnpm run test"
+    "check": "pnpm run format:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run typecheck:packages && pnpm run test",
+    "start": "pnpm run build && pnpm --filter @pnp-engine/server run start",
+    "build:pages": "pnpm --filter @pnp-engine/shared run build && pnpm --filter @pnp-engine/web run build:pages"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

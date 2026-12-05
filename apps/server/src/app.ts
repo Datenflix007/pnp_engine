@@ -1,140 +1,117 @@
-import Fastify, { type FastifyReply } from 'fastify';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { createDemoWorld, type ServerInfo } from '@pnp-engine/shared';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { Server } from 'socket.io';
+import type { ModelCaller } from './ai.js';
+import type { ServerConfig } from './config.js';
+import { GameServer, type GameIo } from './game-server.js';
+import { detectLocalIpv4 } from './network.js';
+import { Storage } from './storage.js';
 
-import type { HelloSession } from '@pnp-engine/shared';
-
-import {
-  createErrorResponse,
-  HEALTH_RESPONSE,
-  INVALID_JOIN_CODE_RESPONSE,
-  INVALID_SESSION_ID_RESPONSE,
-  SESSION_NOT_FOUND_RESPONSE,
-  type HealthResponse,
-  type SessionMetadataResponse,
-} from './http.js';
-import type { SqliteSessionRepository, StoredSession } from './session-repository.js';
-import { attachRealtimeGateway, type RealtimeAuditLogger } from './realtime.js';
-import type { SessionStateManager } from './session-state-manager.js';
-import { createSocketAuthenticator } from './socket-authentication.js';
-
-export const HELLO_SESSION: HelloSession = {
-  sessionId: 'ravenhill',
-  sessionName: 'Das Geheimnis von Ravenhill',
-  lobbyState: 'OPEN',
-  playerCount: 0,
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
-export interface CreateServerOptions {
-  readonly sessionRepository?: Pick<
-    SqliteSessionRepository,
-    'findPlayerByDeviceTokenHash' | 'findSessionById' | 'findSessionByJoinCode' | 'listPlayers'
-  >;
-  readonly gameMasterSecret?: string;
-  readonly sessionStateManager?: SessionStateManager;
-  readonly auditLogger?: RealtimeAuditLogger;
+export interface CreatedApp {
+  fastify: FastifyInstance;
+  game: GameServer;
+  storage: Storage;
+  gameMasterPin: string;
+  joinUrls: () => string[];
 }
 
-interface SessionIdParams {
-  readonly sessionId: string;
+export interface CreateAppOptions {
+  config: ServerConfig;
+  modelCaller?: ModelCaller;
+  saveDelayMs?: number;
+  logger?: boolean;
 }
 
-interface JoinCodeParams {
-  readonly joinCode: string;
-}
+export async function createApp(options: CreateAppOptions): Promise<CreatedApp> {
+  const { config } = options;
+  const storage = new Storage(config.dataDirectory);
+  if (storage.listWorlds().length === 0) storage.saveWorld(createDemoWorld());
+  const gameMasterPin = storage.gameMasterPin(config.gameMasterPin);
 
-const SESSION_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const JOIN_CODE_PATTERN = /^[A-Z0-9]{4,16}$/;
+  const fastify = Fastify({ logger: options.logger ?? false, bodyLimit: 30 * 1024 * 1024 });
+  const joinUrls = () => {
+    const address = fastify.server.address();
+    const port = typeof address === 'object' && address !== null ? address.port : config.port;
+    const lan = detectLocalIpv4().candidates.map(
+      (candidate) => `http://${candidate.address}:${port}`,
+    );
+    return lan.length > 0 ? lan : [`http://localhost:${port}`];
+  };
 
-export function createServer(options: CreateServerOptions = {}) {
-  const server = Fastify({ logger: false });
-  const authenticator =
-    options.sessionRepository === undefined
-      ? undefined
-      : createSocketAuthenticator({
-          sessionRepository: options.sessionRepository,
-          ...(options.gameMasterSecret === undefined
-            ? {}
-            : { gameMasterSecret: options.gameMasterSecret }),
-        });
-  attachRealtimeGateway(server, {
-    ...(authenticator === undefined ? {} : { authenticator }),
-    ...(options.sessionStateManager === undefined
-      ? {}
-      : { sessionStateManager: options.sessionStateManager }),
-    ...(options.auditLogger === undefined ? {} : { auditLogger: options.auditLogger }),
+  const game = new GameServer({
+    storage,
+    gameMasterPin,
+    joinUrls,
+    ...(options.modelCaller ? { modelCaller: options.modelCaller } : {}),
+    ...(options.saveDelayMs === undefined ? {} : { saveDelayMs: options.saveDelayMs }),
   });
-  if (options.sessionStateManager !== undefined) {
-    server.decorate('sessionStateManager', options.sessionStateManager);
-  }
 
-  server.get<{ Reply: HealthResponse }>('/health', async () => HEALTH_RESPONSE);
+  const io: GameIo = new Server(fastify.server, {
+    // Karten- und Porträtbilder können als Data-URL mitgeschickt werden.
+    maxHttpBufferSize: 30 * 1024 * 1024,
+    // Erlaubt die Entwicklung mit Vite (anderer Port) und lokale Werkzeuge.
+    cors: { origin: true },
+  });
+  game.attach(io);
 
-  server.get<{ Reply: HelloSession }>('/api/hello-session', async () => HELLO_SESSION);
+  fastify.get('/health', async () => ({ status: 'ok' }));
+  fastify.get('/api/info', async (): Promise<ServerInfo> => ({
+    app: 'pnp_engine',
+    hasSession: game.session !== undefined,
+    ...(game.session ? { worldName: game.session.world.name } : {}),
+    joinUrls: joinUrls(),
+  }));
 
-  server.get<{ Params: SessionIdParams }>('/api/sessions/:sessionId', async (request, reply) => {
-    if (!SESSION_ID_PATTERN.test(request.params.sessionId)) {
-      return reply.status(400).send(INVALID_SESSION_ID_RESPONSE);
+  const webRoot = resolve(config.webDirectory);
+  fastify.get('/*', async (request, reply) => {
+    const indexPath = join(webRoot, 'index.html');
+    if (!existsSync(indexPath)) {
+      return reply
+        .type('text/html; charset=utf-8')
+        .send(
+          '<h1>pnp_engine</h1><p>Die Web-App ist noch nicht gebaut. Bitte <code>pnpm run build</code> ausführen und den Server neu starten.</p>',
+        );
     }
-
-    const session = options.sessionRepository?.findSessionById(request.params.sessionId);
-    return sendSessionMetadata(session, options.sessionRepository, reply);
-  });
-
-  server.get<{ Params: JoinCodeParams }>('/api/lobbies/:joinCode', async (request, reply) => {
-    if (!JOIN_CODE_PATTERN.test(request.params.joinCode)) {
-      return reply.status(400).send(INVALID_JOIN_CODE_RESPONSE);
+    const urlPath = decodeURIComponent((request.raw.url ?? '/').split('?')[0] ?? '/');
+    const candidate = normalize(join(webRoot, urlPath));
+    if (
+      candidate.startsWith(webRoot + sep) &&
+      existsSync(candidate) &&
+      statSync(candidate).isFile()
+    ) {
+      const type = MIME[extname(candidate).toLowerCase()] ?? 'application/octet-stream';
+      const cache = candidate.includes(`${sep}assets${sep}`)
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache';
+      return reply.type(type).header('cache-control', cache).send(readFileSync(candidate));
     }
-
-    const session = options.sessionRepository?.findSessionByJoinCode(request.params.joinCode);
-    return sendSessionMetadata(session, options.sessionRepository, reply);
+    return reply
+      .type(MIME['.html'] ?? 'text/html')
+      .header('cache-control', 'no-cache')
+      .send(readFileSync(indexPath));
   });
 
-  server.setNotFoundHandler((_request, reply) => {
-    return reply.status(404).send(createErrorResponse(404));
+  fastify.addHook('onClose', async () => {
+    game.stop();
+    io.close();
   });
 
-  server.setErrorHandler((error, request, reply) => {
-    request.log.error(error);
-
-    const errorStatusCode = getHttpStatusCode(error);
-    const statusCode =
-      errorStatusCode !== undefined && errorStatusCode >= 400 && errorStatusCode < 500
-        ? errorStatusCode
-        : 500;
-
-    return reply.status(statusCode).send(createErrorResponse(statusCode));
-  });
-
-  return server;
-}
-
-function sendSessionMetadata(
-  session: StoredSession | undefined,
-  repository: CreateServerOptions['sessionRepository'],
-  reply: FastifyReply,
-) {
-  if (session === undefined || repository === undefined) {
-    return reply.status(404).send(SESSION_NOT_FOUND_RESPONSE);
-  }
-
-  return {
-    session: {
-      id: session.id,
-      name: session.name,
-      lobbyState: session.lobbyState,
-      playerCount: repository.listPlayers(session.id).length,
-    },
-  } satisfies SessionMetadataResponse;
-}
-
-function getHttpStatusCode(error: unknown): number | undefined {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'statusCode' in error &&
-    typeof error.statusCode === 'number'
-  ) {
-    return error.statusCode;
-  }
-
-  return undefined;
+  return { fastify, game, storage, gameMasterPin, joinUrls };
 }
