@@ -1,5 +1,6 @@
 import type { AnyView, GmView } from '@pnp-engine/shared';
 import { useMemo, useState } from 'react';
+import { Initial } from '../components/Glyph';
 import { Tabs } from '../components/ui';
 import { IS_PAGES_BUILD } from '../lib/env';
 import { navigate } from '../lib/hooks';
@@ -22,7 +23,7 @@ function OfflineGm() {
     <div className="gm-shell">
       <header className="gm-topbar">
         <button type="button" className="brand" onClick={() => navigate('/')}>
-          🎲 PNP Engine
+          <Initial letter="P" size={30} /> PNP Engine
         </button>
         <span className="pill">Offline-Vorbereitung · gespeichert in diesem Browser</span>
       </header>
@@ -58,7 +59,8 @@ function ServerGm() {
             setPin(draft.trim());
           }}
         >
-          <h1>📜 Spielleitung</h1>
+          <Initial letter="S" size={72} />
+          <h1>Spielleitung</h1>
           <p className="muted">
             Die PIN steht im Konsolenfenster des Servers (oder in data/gm-pin.txt).
           </p>
@@ -94,7 +96,7 @@ function ServerGm() {
     <div className="gm-shell">
       <header className="gm-topbar">
         <button type="button" className="brand" onClick={() => navigate('/')}>
-          🎲 PNP Engine
+          <Initial letter="P" size={30} /> PNP Engine
         </button>
         <Tabs
           tabs={[

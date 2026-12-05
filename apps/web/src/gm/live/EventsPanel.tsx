@@ -154,7 +154,9 @@ function EventCard({
           </strong>
           <small className="muted">
             {EVENT_KIND_LABELS[spec.kind]}
-            {spec.kind === 'check' ? ` · ${spec.dice} gegen ${spec.difficulty}` : ''}
+            {spec.kind === 'check'
+              ? ` · ${describeSpec(spec).split(' · ').slice(1).join(' · ')}`
+              : ''}
             {spec.kind !== 'timer' ? ` · ${total}/${event.targets.length} Antworten` : ''}
           </small>
         </div>

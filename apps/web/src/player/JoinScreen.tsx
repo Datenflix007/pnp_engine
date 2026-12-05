@@ -16,6 +16,7 @@ export function JoinScreen({
 
   return (
     <main className="join">
+      {view.coverImageUrl ? <img className="join-cover" src={view.coverImageUrl} alt="" /> : null}
       <header className="join-head">
         <p className="eyebrow">Pen &amp; Paper</p>
         <h1>{view.worldName}</h1>

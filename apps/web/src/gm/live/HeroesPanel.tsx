@@ -117,25 +117,29 @@ function CharacterCard({ character, session, act }: LiveProps & { character: Cha
         </div>
         <span className="chevron">{open ? '▾' : '▸'}</span>
       </header>
-      <div className="row hp-row">
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="1 Schaden"
-          onClick={() => void act({ type: 'CHARACTER_ADJUST', characterId: character.id, hp: -1 })}
-        >
-          −
-        </button>
-        <HpBar hp={character.hp} maxHp={character.maxHp} />
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="1 heilen"
-          onClick={() => void act({ type: 'CHARACTER_ADJUST', characterId: character.id, hp: 1 })}
-        >
-          +
-        </button>
-      </div>
+      {session.world.useHitPoints ? (
+        <div className="row hp-row">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="1 Schaden"
+            onClick={() =>
+              void act({ type: 'CHARACTER_ADJUST', characterId: character.id, hp: -1 })
+            }
+          >
+            −
+          </button>
+          <HpBar hp={character.hp} maxHp={character.maxHp} />
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="1 heilen"
+            onClick={() => void act({ type: 'CHARACTER_ADJUST', characterId: character.id, hp: 1 })}
+          >
+            +
+          </button>
+        </div>
+      ) : null}
       {character.conditions.length > 0 ? (
         <div className="row wrap">
           {character.conditions.map((entry) => (
@@ -188,19 +192,21 @@ function CharacterCard({ character, session, act }: LiveProps & { character: Cha
             >
               +5 {session.world.currencyName}
             </button>
-            <button
-              type="button"
-              className="ghost small"
-              onClick={() =>
-                void act({
-                  type: 'CHARACTER_ADJUST',
-                  characterId: character.id,
-                  hp: character.maxHp,
-                })
-              }
-            >
-              Voll heilen
-            </button>
+            {session.world.useHitPoints ? (
+              <button
+                type="button"
+                className="ghost small"
+                onClick={() =>
+                  void act({
+                    type: 'CHARACTER_ADJUST',
+                    characterId: character.id,
+                    hp: character.maxHp,
+                  })
+                }
+              >
+                Voll heilen
+              </button>
+            ) : null}
           </div>
           <div className="row">
             <input

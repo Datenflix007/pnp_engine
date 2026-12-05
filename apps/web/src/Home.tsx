@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Glyph, Initial } from './components/Glyph';
 import { IS_PAGES_BUILD, SERVER_ADDRESS_KEY, normalizeServerAddress } from './lib/env';
 import { navigate, useLocalStorage } from './lib/hooks';
 
@@ -20,11 +21,11 @@ export function Home() {
   return (
     <main className="home">
       <header className="home-hero">
-        <span className="home-dice" aria-hidden="true">
-          🎲
-        </span>
-        <h1>PNP Engine</h1>
-        <p>Digitale Spielleitung für Pen-&amp;-Paper-Runden am echten Tisch – im eigenen WLAN.</p>
+        <Initial letter="P" size={96} />
+        <div>
+          <h1>PNP Engine</h1>
+          <p>Digitale Spielleitung für Pen-&amp;-Paper-Runden am echten Tisch – im eigenen WLAN.</p>
+        </div>
       </header>
 
       {IS_PAGES_BUILD ? (
@@ -65,13 +66,17 @@ export function Home() {
       <section className="home-grid">
         {!IS_PAGES_BUILD ? (
           <button type="button" className="home-tile" onClick={() => navigate('/play')}>
-            <span className="tile-icon">🧝</span>
+            <span className="tile-icon">
+              <Glyph name="figure" size={34} />
+            </span>
             <strong>Mitspielen</strong>
             <span>Charakter wählen, Inventar, Karte, Ereignisse</span>
           </button>
         ) : null}
         <button type="button" className="home-tile" onClick={() => navigate('/gm')}>
-          <span className="tile-icon">📜</span>
+          <span className="tile-icon">
+            <Glyph name="quill" size={34} />
+          </span>
           <strong>{IS_PAGES_BUILD ? 'Runde vorbereiten (offline)' : 'Spielleitung'}</strong>
           <span>
             {IS_PAGES_BUILD
@@ -81,7 +86,9 @@ export function Home() {
         </button>
         {!IS_PAGES_BUILD ? (
           <button type="button" className="home-tile" onClick={() => navigate('/screen')}>
-            <span className="tile-icon">📺</span>
+            <span className="tile-icon">
+              <Glyph name="screen" size={34} />
+            </span>
             <strong>Leinwand</strong>
             <span>Für Fernseher oder Beamer: QR-Code, Karte, Abstimmungen</span>
           </button>

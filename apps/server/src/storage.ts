@@ -86,6 +86,7 @@ export class Storage {
       const session = JSON.parse(readFileSync(path, 'utf8')) as Session;
       session.world = normalizeWorld(session.world);
       session.npcs ??= {};
+      session.trackers ??= {};
       for (const player of Object.values(session.players)) player.connected = false;
       return session;
     } catch (error) {

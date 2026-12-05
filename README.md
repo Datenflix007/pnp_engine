@@ -81,6 +81,20 @@ Ein ChatGPT-Plus- oder Claude-Pro-Abo enthält **keinen** API-Zugang; dafür ist
 ein eigener API-Schlüssel nötig. Der Schlüssel liegt nur auf dem Server
 (`data/ai.json`) und wird nie an Browser geschickt.
 
+## Mitgelieferte Welten
+
+- **Thesaurus Magistri Naumburgensis** – „Der Schatz des Naumburger Meisters“,
+  aufbereitet aus [pnp_thesaurusMagistriNaumburgensis](https://github.com/Datenflix007/pnp_thesaurusMagistriNaumburgensis):
+  8 spielbare Figuren aus den Charakterakten, Bürgermeister, Fraternitas und
+  weitere NPCs (KI-fähig), Karten von Altstadt, Dom-Grundriss, Weinkeller und
+  Messtischblatt, alle Handouts und Rätselblätter (Lösungen nur in den
+  Spielleiter-Notizen), Proben im W6-System (Wurf ≤ Eigenschaft), Uhren für
+  Ansehen, Zugang Dom, Archiv-Goodwill und die geheime Fraternitas-Uhr.
+- **Das Geheimnis von Ravenhill** – kleine Demo.
+
+Welten im Ordner `worlds/` werden beim Serverstart ergänzt, falls sie im
+Datenordner noch fehlen (bestehende werden nie überschrieben).
+
 ## Schnellstart
 
 Voraussetzung: Node.js 22.22 oder neuer.
@@ -104,6 +118,13 @@ Das Konsolenfenster zeigt danach die Adressen und die **Spielleiter-PIN**:
   Leinwand/TV:    http://192.168.178.42:3000/#/screen
   Spielleiter-PIN: 4821
 ```
+
+**Handys kommen nicht rein?** Unter Windows einmal `netzwerk-freigeben.bat`
+ausführen (fragt nach Administratorrechten). Das Skript legt eine Freigabe für
+den Spielport an (nur lokales Netz) und entfernt Sperrregeln, die Windows für
+Node.js angelegt hat, wenn die Firewall-Abfrage beim ersten Start abgebrochen
+wurde. `quickstart.bat` bietet das beim Start automatisch an. Test am Handy:
+`http://<Adresse>:3000/health` muss `{"status":"ok"}` zeigen.
 
 Ablauf am Spielabend: Spielleitung öffnen → PIN → **Vorbereitung** → Welt
 „▶ Runde starten“ → Leinwand auf dem TV öffnen → Mitspieler scannen den QR-Code.

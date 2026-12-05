@@ -75,7 +75,7 @@ export function ChatPanel({ session, act }: LiveProps) {
       </section>
 
       <section className="card compact">
-        <h3>🎲 Würfeln</h3>
+        <h3>Würfeln</h3>
         <div className="row">
           <input
             type="text"

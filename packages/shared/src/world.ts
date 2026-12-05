@@ -190,6 +190,11 @@ export type EventSpec =
       prompt: string;
       attributeId?: string;
       dice: string;
+      /**
+       * Normal: Wurf + Attribut ≥ Schwierigkeit.
+       * Unterwürfeln: Wurf ≤ Attribut + Schwierigkeit (Schwierigkeit = Modifikator).
+       */
+      rollUnder?: boolean;
       difficulty: number;
       /** Schwierigkeit vor den Spielern verbergen. */
       hideDifficulty: boolean;
@@ -240,13 +245,35 @@ export interface NpcDef {
   gmNotes: string;
 }
 
+/** Gemeinsamer Zähler oder Uhr, z. B. „Ansehen in der Stadt“ oder „Fraternitas-Uhr“. */
+export interface TrackerDef {
+  id: string;
+  name: string;
+  icon: string;
+  min: number;
+  max: number;
+  start: number;
+  /** Für Spieler und Leinwand sichtbar. */
+  public: boolean;
+  /** Als Uhr mit Segmenten statt als Zahl darstellen. */
+  clock: boolean;
+  description: string;
+}
+
 export interface World {
   schemaVersion: number;
   id: string;
   name: string;
   description: string;
   currencyName: string;
+  /** Titelbild für Lobby und Beitritt (URL oder Data-URL). */
+  coverImageUrl?: string;
+  /** Lebenspunkte verwenden (manche Systeme kennen keine). */
+  useHitPoints: boolean;
+  /** Kurzregeln, die Spieler im Charakterbogen sehen. */
+  rulesSummary: string;
   attributes: AttributeDef[];
+  trackers: TrackerDef[];
   items: ItemDef[];
   characterTemplates: CharacterTemplate[];
   npcs: NpcDef[];

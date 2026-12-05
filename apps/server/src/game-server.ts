@@ -23,6 +23,7 @@ import {
 } from '@pnp-engine/shared';
 import type { Server, Socket } from 'socket.io';
 import { aiStatus, callModel, type ModelCaller } from './ai.js';
+import { AssetStore } from './assets.js';
 import type { AiConfig, Storage } from './storage.js';
 
 type ClientRole = 'gm' | 'player' | 'guest' | 'screen';
@@ -72,6 +73,7 @@ export class GameServer {
   private tickTimer: NodeJS.Timeout | undefined;
   private aiConfig: AiConfig;
   private readonly modelCaller: ModelCaller;
+  readonly assets = new AssetStore();
 
   constructor(private readonly options: GameServerOptions) {
     this.session = options.storage.loadSession();
@@ -401,7 +403,7 @@ export class GameServer {
   }
 
   private sendView(socket: GameSocket): void {
-    socket.emit('view', this.viewFor(socket));
+    socket.emit('view', this.assets.externalize(this.viewFor(socket)));
   }
 
   broadcast(): void {

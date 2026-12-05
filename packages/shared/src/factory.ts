@@ -14,6 +14,7 @@ import {
   type ItemStack,
   type MapLocation,
   type NpcDef,
+  type TrackerDef,
   type World,
 } from './world.js';
 
@@ -34,6 +35,22 @@ export function createAttribute(partial: Partial<AttributeDef> = {}): AttributeD
     min: partial.min ?? 0,
     max: partial.max ?? 5,
     default: partial.default ?? 1,
+  };
+}
+
+export function createTracker(partial: Partial<TrackerDef> = {}): TrackerDef {
+  const min = partial.min ?? 0;
+  const max = Math.max(min, partial.max ?? 4);
+  return {
+    id: partial.id ?? createId('trk'),
+    name: partial.name ?? 'Neuer Zähler',
+    icon: partial.icon ?? '⏳',
+    min,
+    max,
+    start: Math.min(max, Math.max(min, partial.start ?? min)),
+    public: partial.public ?? true,
+    clock: partial.clock ?? false,
+    description: partial.description ?? '',
   };
 }
 
@@ -157,6 +174,7 @@ export function createEventSpec(kind: EventSpec['kind']): EventSpec {
         kind,
         prompt: 'Probe',
         dice: '1d20',
+        rollUnder: false,
         difficulty: 12,
         hideDifficulty: false,
         durationSec: 0,
@@ -181,6 +199,9 @@ export function createEmptyWorld(name = 'Neue Kampagne'): World {
     name,
     description: '',
     currencyName: 'Gold',
+    useHitPoints: true,
+    rulesSummary: '',
+    trackers: [],
     attributes: [
       createAttribute({ id: 'str', name: 'Stärke', short: 'STR' }),
       createAttribute({ id: 'dex', name: 'Geschick', short: 'GES' }),
@@ -281,6 +302,7 @@ export function normalizeEventSpec(value: unknown): EventSpec {
         prompt: str(value.prompt, base.prompt),
         ...(attributeId === undefined ? {} : { attributeId }),
         dice: str(value.dice, base.dice) || '1d20',
+        rollUnder: bool(value.rollUnder, false),
         difficulty: num(value.difficulty, base.difficulty),
         hideDifficulty: bool(value.hideDifficulty, base.hideDifficulty),
         durationSec: Math.max(0, num(value.durationSec, base.durationSec)),
@@ -318,6 +340,26 @@ export function normalizeWorld(input: unknown): World {
     id: str(input.id) || world.id,
     description: str(input.description),
     currencyName: str(input.currencyName, 'Gold') || 'Gold',
+    ...(optStr(input.coverImageUrl) === undefined
+      ? {}
+      : { coverImageUrl: optStr(input.coverImageUrl) as string }),
+    useHitPoints: bool(input.useHitPoints, true),
+    rulesSummary: str(input.rulesSummary),
+    trackers: arr(input.trackers)
+      .filter(isObject)
+      .map((tracker) =>
+        createTracker({
+          id: str(tracker.id) || createId('trk'),
+          name: str(tracker.name, 'Zähler'),
+          icon: str(tracker.icon, '⏳') || '⏳',
+          min: num(tracker.min, 0),
+          max: num(tracker.max, 4),
+          start: num(tracker.start, num(tracker.min, 0)),
+          public: bool(tracker.public, true),
+          clock: bool(tracker.clock, false),
+          description: str(tracker.description),
+        }),
+      ),
     attributes: Array.isArray(input.attributes) ? attributes : world.attributes,
     updatedAt: num(input.updatedAt, Date.now()),
   };

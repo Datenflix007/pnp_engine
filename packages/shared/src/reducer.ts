@@ -140,6 +140,8 @@ export function createSession(
       .map((location) => location.id);
   }
   const firstMap = snapshot.maps[0];
+  const trackers: Record<string, number> = {};
+  for (const tracker of snapshot.trackers) trackers[tracker.id] = tracker.start;
   return {
     schemaVersion: SESSION_SCHEMA_VERSION,
     id: context.createId('session'),
@@ -152,6 +154,7 @@ export function createSession(
     npcs,
     ...(firstMap === undefined ? {} : { activeMapId: firstMap.id }),
     revealed,
+    trackers,
     events: [],
     messages: [],
     rolls: [],
@@ -282,6 +285,20 @@ function resolveCheck(
     }
     roll = Math.round(response.roll);
     manual = true;
+  }
+  if (event.spec.rollUnder) {
+    // Unterwürfeln: Wurf ≤ Attribut + Modifikator.
+    const target = bonus + event.spec.difficulty;
+    return {
+      kind: 'check',
+      roll,
+      bonus,
+      total: roll,
+      target,
+      success: roll <= target,
+      manual,
+      at: context.now,
+    };
   }
   const total = roll + bonus;
   return {
@@ -906,9 +923,23 @@ function handleGm(session: Session, command: Command, context: ReducerContext): 
       pushNpcMessage(session, context, npc, command.to, command.text);
       return;
     }
+    case 'TRACKER_SET': {
+      const tracker = session.world.trackers.find(
+        (candidate) => candidate.id === command.trackerId,
+      );
+      if (tracker === undefined) fail('Zähler nicht gefunden.');
+      const value = Math.round(Number(command.value));
+      if (!Number.isFinite(value)) fail('Ungültiger Wert.');
+      session.trackers[tracker.id] = Math.min(tracker.max, Math.max(tracker.min, value));
+      return;
+    }
     case 'WORLD_UPDATE': {
       const world = normalizeWorld(command.world);
       session.world = world;
+      for (const tracker of world.trackers) {
+        if (session.trackers[tracker.id] === undefined)
+          session.trackers[tracker.id] = tracker.start;
+      }
       for (const def of world.npcs) {
         if (session.npcs[def.id] === undefined) session.npcs[def.id] = instantiateNpc(def);
       }

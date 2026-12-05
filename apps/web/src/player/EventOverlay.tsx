@@ -271,9 +271,9 @@ function Check({
     <div className="event-body">
       <h2>{spec.prompt}</h2>
       <p className="muted">
-        {spec.dice}
-        {attributeName ? ` + ${attributeName}` : ''} ·{' '}
-        {spec.hideDifficulty ? 'Schwierigkeit geheim' : `Schwierigkeit ${spec.difficulty}`}
+        {spec.rollUnder
+          ? `${spec.dice} – Erfolg bei Wurf ≤ ${attributeName ?? 'Zielwert'}${!spec.hideDifficulty && spec.difficulty ? ` ${spec.difficulty > 0 ? '+' : '−'} ${Math.abs(spec.difficulty)}` : ''}`
+          : `${spec.dice}${attributeName ? ` + ${attributeName}` : ''} · ${spec.hideDifficulty ? 'Schwierigkeit geheim' : `Schwierigkeit ${spec.difficulty}`}`}
       </p>
       {response ? (
         <p
@@ -281,8 +281,9 @@ function Check({
         >
           <span className="big-number">{response.total}</span>
           <small>
-            Wurf {response.roll}
-            {response.bonus ? ` ${response.bonus > 0 ? '+' : '−'} ${Math.abs(response.bonus)}` : ''}
+            {response.target !== undefined
+              ? `Wurf ${response.roll} – Ziel ${response.target}`
+              : `Wurf ${response.roll}${response.bonus ? ` ${response.bonus > 0 ? '+' : '−'} ${Math.abs(response.bonus)}` : ''}`}
           </small>
           {spec.hideDifficulty && !event.revealed ? (
             <small>Die Spielleitung entscheidet …</small>

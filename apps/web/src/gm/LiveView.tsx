@@ -42,7 +42,7 @@ export function LiveView({ session, connection }: Omit<LiveProps, 'act'>) {
             { id: 'heroes', label: 'Helden', badge: Object.values(session.players).length },
             { id: 'npcs', label: 'NPCs', badge: Object.keys(session.npcs).length },
             { id: 'events', label: 'Ereignisse', badge: openEvents },
-            { id: 'chat', label: 'Chat 🎲', badge: unread > 0 ? '•' : 0 },
+            { id: 'chat', label: 'Chat', badge: unread > 0 ? '•' : 0 },
           ]}
           active={tab}
           onChange={setTab}

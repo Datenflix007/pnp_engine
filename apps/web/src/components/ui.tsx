@@ -206,7 +206,7 @@ export function Tabs<T extends string>({
   active,
   onChange,
 }: {
-  tabs: readonly { id: T; label: string; badge?: number | string }[];
+  tabs: readonly { id: T; label: ReactNode; badge?: number | string }[];
   active: T;
   onChange: (id: T) => void;
 }) {

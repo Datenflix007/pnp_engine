@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { createDemoWorld, type ServerInfo } from '@pnp-engine/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import type { ModelCaller } from './ai.js';
 import type { ServerConfig } from './config.js';
 import { GameServer, type GameIo } from './game-server.js';
-import { detectLocalIpv4 } from './network.js';
+import { detectLocalIpv4, detectPrimaryIpv4 } from './network.js';
 import { Storage } from './storage.js';
 
 const MIME: Record<string, string> = {
@@ -23,6 +23,22 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+/** Ergänzt mitgelieferte Welten, die im Datenordner noch fehlen (überschreibt nichts). */
+function seedBundledWorlds(storage: Storage, directory: string | undefined): void {
+  if (!directory || !existsSync(directory)) return;
+  const known = new Set(storage.listWorlds().map((world) => world.id));
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.json')) continue;
+    try {
+      const raw = JSON.parse(readFileSync(join(directory, file), 'utf8')) as { id?: unknown };
+      if (typeof raw.id === 'string' && known.has(raw.id)) continue;
+      storage.saveWorld(raw);
+    } catch (error) {
+      console.warn(`Mitgelieferte Welt ${file} konnte nicht geladen werden:`, error);
+    }
+  }
+}
 
 export interface CreatedApp {
   fastify: FastifyInstance;
@@ -43,13 +59,22 @@ export async function createApp(options: CreateAppOptions): Promise<CreatedApp> 
   const { config } = options;
   const storage = new Storage(config.dataDirectory);
   if (storage.listWorlds().length === 0) storage.saveWorld(createDemoWorld());
+  seedBundledWorlds(storage, config.bundledWorldsDirectory);
   const gameMasterPin = storage.gameMasterPin(config.gameMasterPin);
 
   const fastify = Fastify({ logger: options.logger ?? false, bodyLimit: 30 * 1024 * 1024 });
+  // Die Adresse der Standardroute wird beim Start und danach regelmäßig bestimmt.
+  let primaryAddress = await detectPrimaryIpv4();
+  const refresh = setInterval(() => {
+    void detectPrimaryIpv4().then((address) => {
+      primaryAddress = address;
+    });
+  }, 30_000);
+  refresh.unref();
   const joinUrls = () => {
     const address = fastify.server.address();
     const port = typeof address === 'object' && address !== null ? address.port : config.port;
-    const lan = detectLocalIpv4().candidates.map(
+    const lan = detectLocalIpv4(undefined, primaryAddress).candidates.map(
       (candidate) => `http://${candidate.address}:${port}`,
     );
     return lan.length > 0 ? lan : [`http://localhost:${port}`];
@@ -78,6 +103,15 @@ export async function createApp(options: CreateAppOptions): Promise<CreatedApp> 
     ...(game.session ? { worldName: game.session.world.name } : {}),
     joinUrls: joinUrls(),
   }));
+
+  fastify.get<{ Params: { id: string } }>('/api/assets/:id', async (request, reply) => {
+    const asset = game.assets.get(request.params.id);
+    if (!asset) return reply.code(404).send({ error: 'Nicht gefunden.' });
+    return reply
+      .type(asset.mime)
+      .header('cache-control', 'public, max-age=31536000, immutable')
+      .send(asset.data);
+  });
 
   const webRoot = resolve(config.webDirectory);
   fastify.get('/*', async (request, reply) => {
@@ -109,6 +143,7 @@ export async function createApp(options: CreateAppOptions): Promise<CreatedApp> 
   });
 
   fastify.addHook('onClose', async () => {
+    clearInterval(refresh);
     game.stop();
     io.close();
   });

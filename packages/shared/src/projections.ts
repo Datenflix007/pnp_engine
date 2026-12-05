@@ -48,6 +48,17 @@ export interface AvailableCharacter {
   color: string;
 }
 
+export interface PublicTracker {
+  id: string;
+  name: string;
+  icon: string;
+  min: number;
+  max: number;
+  value: number;
+  clock: boolean;
+  description: string;
+}
+
 export interface PublicNpc {
   id: string;
   name: string;
@@ -109,7 +120,10 @@ export interface PlayerView {
   worldName: string;
   worldDescription: string;
   currencyName: string;
+  useHitPoints: boolean;
+  rulesSummary: string;
   attributes: AttributeDef[];
+  trackers: PublicTracker[];
   lobbyOpen: boolean;
   settings: SessionSettings;
   you: Player;
@@ -130,7 +144,10 @@ export interface ScreenView {
   sessionId: string;
   worldName: string;
   worldDescription: string;
+  coverImageUrl?: string;
   lobbyOpen: boolean;
+  useHitPoints: boolean;
+  trackers: PublicTracker[];
   presentation: Presentation;
   handout?: Handout;
   map?: PublicMap;
@@ -148,6 +165,7 @@ export interface GuestView {
   sessionId: string;
   worldName: string;
   worldDescription: string;
+  coverImageUrl?: string;
   lobbyOpen: boolean;
   availableCharacters: AvailableCharacter[];
 }
@@ -174,6 +192,21 @@ function names(session: Session, messages: ChatMessage[] = []): Record<string, s
     }
   }
   return result;
+}
+
+export function publicTrackers(session: Session): PublicTracker[] {
+  return session.world.trackers
+    .filter((tracker) => tracker.public)
+    .map((tracker) => ({
+      id: tracker.id,
+      name: tracker.name,
+      icon: tracker.icon,
+      min: tracker.min,
+      max: tracker.max,
+      value: session.trackers[tracker.id] ?? tracker.start,
+      clock: tracker.clock,
+      description: tracker.description,
+    }));
 }
 
 export function publicNpcs(session: Session): PublicNpc[] {
@@ -227,7 +260,9 @@ function party(session: Session, showHp: boolean): PartyMember[] {
         color: character.color,
         ...(player === undefined ? {} : { playerName: player.name }),
         connected: player?.connected ?? false,
-        ...(showHp ? { hp: character.hp, maxHp: character.maxHp } : {}),
+        ...(showHp && session.world.useHitPoints
+          ? { hp: character.hp, maxHp: character.maxHp }
+          : {}),
         conditions: [...character.conditions],
         ...(character.locationId === undefined ? {} : { locationId: character.locationId }),
       };
@@ -275,6 +310,9 @@ export function describeResponse(
     case 'qte':
       return `${response.success ? 'Geschafft' : 'Verfehlt'} (${response.score})`;
     case 'check':
+      if (response.target !== undefined) {
+        return `Wurf ${response.roll} gegen ${response.target}${response.manual ? ' 🎲' : ''}`;
+      }
       return `${response.roll}${response.bonus ? ` ${response.bonus > 0 ? '+' : '−'} ${Math.abs(response.bonus)}` : ''} = ${response.total}${response.manual ? ' 🎲' : ''}`;
   }
 }
@@ -345,7 +383,10 @@ export function projectForPlayer(session: Session, playerId: string): PlayerView
     worldName: session.world.name,
     worldDescription: session.world.description,
     currencyName: session.world.currencyName,
+    useHitPoints: session.world.useHitPoints,
+    rulesSummary: session.world.rulesSummary,
     attributes: session.world.attributes,
+    trackers: publicTrackers(session),
     lobbyOpen: session.lobbyOpen,
     settings: session.settings,
     you: { ...player },
@@ -385,7 +426,10 @@ export function projectForScreen(session: Session): ScreenView {
     sessionId: session.id,
     worldName: session.world.name,
     worldDescription: session.world.description,
+    ...(session.world.coverImageUrl ? { coverImageUrl: session.world.coverImageUrl } : {}),
     lobbyOpen: session.lobbyOpen,
+    useHitPoints: session.world.useHitPoints,
+    trackers: publicTrackers(session),
     presentation: session.presentation,
     ...(handout === undefined ? {} : { handout }),
     ...(map === undefined ? {} : { map: publicMap(session, map) as PublicMap }),
@@ -404,6 +448,7 @@ export function projectForGuest(session: Session): GuestView {
     sessionId: session.id,
     worldName: session.world.name,
     worldDescription: session.world.description,
+    ...(session.world.coverImageUrl ? { coverImageUrl: session.world.coverImageUrl } : {}),
     lobbyOpen: session.lobbyOpen,
     availableCharacters: availableCharacters(session),
   };

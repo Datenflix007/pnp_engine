@@ -336,3 +336,82 @@ describe('NPCs', () => {
     expect(parseNpcReply('Einfach Text').speech).toBe('Einfach Text');
   });
 });
+
+describe('Unterwürfeln und Zähler', () => {
+  it('Probe mit Unterwürfeln: Wurf ≤ Attribut + Modifikator', () => {
+    const initial = setup();
+    let session = initial.session;
+    session = run(
+      session,
+      { role: 'gm' },
+      {
+        type: 'EVENT_START',
+        targets: ['p1'],
+        spec: {
+          kind: 'check',
+          prompt: 'Spur lesen',
+          attributeId: 'dex',
+          dice: '1d6',
+          rollUnder: true,
+          difficulty: -1,
+          hideDifficulty: false,
+          durationSec: 0,
+        },
+      },
+    );
+    const eventId = session.events[0]!.id;
+    session = run(
+      session,
+      { role: 'player', playerId: 'p1' },
+      { type: 'EVENT_RESPOND', eventId, response: { kind: 'check', roll: 3 } },
+    );
+    // Mara: Geschick 4, Modifikator −1 → Ziel 3
+    expect(session.events[0]!.responses.p1).toMatchObject({ roll: 3, target: 3, success: true });
+  });
+
+  it('Zähler werden begrenzt und nur öffentliche an Spieler projiziert', () => {
+    const world = createDemoWorld();
+    world.trackers = [
+      {
+        id: 'ansehen',
+        name: 'Ansehen',
+        icon: '🏛️',
+        min: 0,
+        max: 4,
+        start: 1,
+        public: true,
+        clock: false,
+        description: '',
+      },
+      {
+        id: 'geheim',
+        name: 'Geheim',
+        icon: '🕯️',
+        min: 0,
+        max: 6,
+        start: 0,
+        public: false,
+        clock: true,
+        description: '',
+      },
+    ];
+    let session = createSession(world, { now: 0, createId: (p) => `${p}_${Math.random()}` });
+    session = run(
+      session,
+      { role: 'system' },
+      { type: 'PLAYER_JOIN', playerId: 'p1', token: 't', name: 'A' },
+    );
+    session = run(session, { role: 'gm' }, { type: 'TRACKER_SET', trackerId: 'ansehen', value: 9 });
+    expect(session.trackers.ansehen).toBe(4);
+    const view = projectForPlayer(session, 'p1')!;
+    expect(view.trackers.map((tracker) => tracker.id)).toEqual(['ansehen']);
+    expect(
+      applyCommand(
+        session,
+        { role: 'player', playerId: 'p1' },
+        { type: 'TRACKER_SET', trackerId: 'ansehen', value: 0 },
+        context(),
+      ).ok,
+    ).toBe(false);
+  });
+});

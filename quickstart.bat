@@ -36,6 +36,16 @@ if errorlevel 1 goto :failed
 if not defined PNP_ENGINE_HOST set "PNP_ENGINE_HOST=0.0.0.0"
 if not defined PNP_ENGINE_PORT set "PNP_ENGINE_PORT=3000"
 
+rem Firewall: Ohne Freigabe erreichen Handys den Server nicht.
+netsh advfirewall firewall show rule name="PNP Engine" >nul 2>nul
+if not errorlevel 1 goto :firewall_ready
+echo.
+echo Fuer Handys im WLAN braucht der Server eine Freigabe in der Windows-Firewall.
+choice /c JN /t 20 /d J /m "Jetzt einrichten (Windows fragt nach Administratorrechten)"
+if errorlevel 2 goto :firewall_ready
+powershell -NoProfile -Command "Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','\"%~dp0tools\netzwerk-freigeben.ps1\"','-Port','%PNP_ENGINE_PORT%'"
+:firewall_ready
+
 echo.
 echo Baue Server und Web-App ...
 call pnpm run build

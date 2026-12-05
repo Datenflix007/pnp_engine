@@ -443,6 +443,7 @@ export function createDemoWorld(): World {
         prompt: 'Bemerkt ihr etwas Ungewöhnliches?',
         attributeId: 'int',
         dice: '1d20',
+        rollUnder: false,
         difficulty: 14,
         hideDifficulty: true,
         durationSec: 0,

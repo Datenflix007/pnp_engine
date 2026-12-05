@@ -45,6 +45,7 @@ export type GmCommand =
   | { type: 'EVENT_REVEAL'; eventId: string; revealed: boolean }
   | { type: 'EVENT_DISMISS'; eventId: string }
   | { type: 'WORLD_UPDATE'; world: World }
+  | { type: 'TRACKER_SET'; trackerId: string; value: number }
   | { type: 'NPC_UPDATE'; npcId: string; patch: NpcPatch }
   | { type: 'NPC_ADD'; npcDefId: string }
   | { type: 'NPC_SAY'; npcId: string; to: string; text: string };

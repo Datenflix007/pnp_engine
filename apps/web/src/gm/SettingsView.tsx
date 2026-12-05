@@ -38,7 +38,7 @@ export function SettingsView({ connection }: { connection: GameConnection<AnyVie
   return (
     <div className="settings-grid">
       <section className="card">
-        <h2>🤖 KI für NPCs</h2>
+        <h2>KI für NPCs</h2>
         <p className="muted">
           NPCs können Antworten und Entscheidungen von einem Sprachmodell vorschlagen lassen. Der
           Aufruf läuft über den Spielserver; ein API-Schlüssel bleibt dort gespeichert
@@ -155,7 +155,7 @@ export function SettingsView({ connection }: { connection: GameConnection<AnyVie
       </section>
 
       <section className="card">
-        <h2>📶 Beitreten im WLAN</h2>
+        <h2>Beitreten im WLAN</h2>
         <p className="muted">
           Mitspieler öffnen eine dieser Adressen (oder scannen den QR-Code auf der Leinwand):
         </p>

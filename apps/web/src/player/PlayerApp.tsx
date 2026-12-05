@@ -1,5 +1,6 @@
 import type { AnyView, PlayerEventResponse, PlayerView } from '@pnp-engine/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Glyph } from '../components/Glyph';
 import { Tabs, useAction, useToast } from '../components/ui';
 import { navigate, useLocalStorage } from '../lib/hooks';
 import { request, useGameConnection } from '../lib/socket';
@@ -103,15 +104,16 @@ function PlayerGame({
     }
   }, [view.messages, view.you.id, view.names, tab, toast]);
 
-  const activeEvent = [...view.events]
-    .reverse()
-    .find(
-      (event) =>
-        event.spec.kind !== 'timer' &&
-        event.isTarget &&
-        !dismissed.includes(event.id) &&
-        (event.status === 'open' || event.revealed),
-    );
+  const activeEvent = [...view.events].reverse().find(
+    (event) =>
+      event.spec.kind !== 'timer' &&
+      event.isTarget &&
+      !dismissed.includes(event.id) &&
+      (event.status === 'open' ||
+        event.revealed ||
+        // Eigenes Ergebnis kurz stehen lassen, auch wenn das Ereignis schon beendet ist.
+        (event.myResponse !== undefined && Date.now() - event.myResponse.at < 90_000)),
+  );
   const timer = [...view.events]
     .reverse()
     .find((event) => event.spec.kind === 'timer' && event.status === 'open');
@@ -168,9 +170,11 @@ function PlayerGame({
             {!online ? ' · ⚠ Verbindung unterbrochen' : ''}
           </small>
         </div>
-        <span className="hp-chip" title="Lebenspunkte">
-          ❤️ {view.character.hp}/{view.character.maxHp}
-        </span>
+        {view.useHitPoints ? (
+          <span className="hp-chip" title="Lebenspunkte">
+            ❤️ {view.character.hp}/{view.character.maxHp}
+          </span>
+        ) : null}
       </header>
       {timer ? <TimerBanner event={timer} /> : null}
 
@@ -185,11 +189,53 @@ function PlayerGame({
       <nav className="player-nav">
         <Tabs
           tabs={[
-            { id: 'hero', label: '🧙 Held' },
-            { id: 'inventory', label: '🎒 Inventar', badge: view.character.inventory.length },
-            { id: 'map', label: '🗺️ Karte' },
-            { id: 'chat', label: '💬 Chat', badge: unread },
-            { id: 'dice', label: '🎲 Würfel' },
+            {
+              id: 'hero',
+              label: (
+                <>
+                  <Glyph name="hero" />
+                  Held
+                </>
+              ),
+            },
+            {
+              id: 'inventory',
+              label: (
+                <>
+                  <Glyph name="bag" />
+                  Inventar
+                </>
+              ),
+              badge: view.character.inventory.length,
+            },
+            {
+              id: 'map',
+              label: (
+                <>
+                  <Glyph name="map" />
+                  Karte
+                </>
+              ),
+            },
+            {
+              id: 'chat',
+              label: (
+                <>
+                  <Glyph name="chat" />
+                  Chat
+                </>
+              ),
+              badge: unread,
+            },
+            {
+              id: 'dice',
+              label: (
+                <>
+                  <Glyph name="die" />
+                  Würfel
+                </>
+              ),
+            },
           ]}
           active={tab}
           onChange={(next) => {

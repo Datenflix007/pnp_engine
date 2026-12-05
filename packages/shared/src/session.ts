@@ -77,6 +77,8 @@ export type EventResponse =
       roll: number;
       bonus: number;
       total: number;
+      /** Zielwert beim Unterwürfeln. */
+      target?: number;
       success: boolean;
       manual: boolean;
       at: number;
@@ -163,6 +165,8 @@ export interface Session {
   activeMapId?: string;
   /** Aufgedeckte Orte je Karte. */
   revealed: Record<string, string[]>;
+  /** Aktuelle Werte der Zähler/Uhren. */
+  trackers: Record<string, number>;
   events: LiveEvent[];
   messages: ChatMessage[];
   rolls: RollLogEntry[];

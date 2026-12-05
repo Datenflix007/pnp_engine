@@ -1,6 +1,7 @@
 import { PRESENTATION_MODE_LABELS, type PresentationMode } from '@pnp-engine/shared';
 import { useState } from 'react';
 import { Qr } from '../../components/Qr';
+import { TrackerDisplay } from '../../components/Trackers';
 import { Toggle, useAction } from '../../components/ui';
 import { downloadJson, safeFileName } from '../../lib/files';
 import { request } from '../../lib/socket';
@@ -43,6 +44,23 @@ export function SessionPanel({ session, connection, act }: LiveProps) {
           onChange={(open) => void act({ type: 'LOBBY_SET', open })}
         />
       </section>
+
+      {session.world.trackers.length > 0 ? (
+        <section className="card compact">
+          <h2>Uhren &amp; Zähler</h2>
+          <div className="tracker-list">
+            {session.world.trackers.map((tracker) => (
+              <TrackerDisplay
+                key={tracker.id}
+                tracker={{ ...tracker, value: session.trackers[tracker.id] ?? tracker.start }}
+                onChange={(value) =>
+                  void act({ type: 'TRACKER_SET', trackerId: tracker.id, value })
+                }
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="card compact">
         <h2>Leinwand</h2>

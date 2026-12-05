@@ -59,9 +59,20 @@ describe('local IPv4 detection', () => {
     });
 
     expect(result.candidates).toEqual([
-      { interfaceName: 'Ethernet', address: '10.0.0.5' },
       { interfaceName: 'WiFi', address: '192.168.178.42' },
+      { interfaceName: 'Ethernet', address: '10.0.0.5' },
     ]);
-    expect(result.selected).toEqual({ interfaceName: 'Ethernet', address: '10.0.0.5' });
+    expect(result.selected).toEqual({ interfaceName: 'WiFi', address: '192.168.178.42' });
+  });
+
+  it('bevorzugt die Adresse der Standardroute und stellt VirtualBox-Adapter hinten an', () => {
+    const interfaces = {
+      'Ethernet 3': [{ address: '192.168.56.1', family: 'IPv4', internal: false }],
+      Ethernet: [{ address: '10.0.0.5', family: 'IPv4', internal: false }],
+      WLAN: [{ address: '192.168.178.42', family: 'IPv4', internal: false }],
+    };
+    expect(detectLocalIpv4(interfaces).selected?.address).toBe('192.168.178.42');
+    expect(detectLocalIpv4(interfaces, '10.0.0.5').selected?.address).toBe('10.0.0.5');
+    expect(detectLocalIpv4(interfaces).candidates.at(-1)?.address).toBe('192.168.56.1');
   });
 });

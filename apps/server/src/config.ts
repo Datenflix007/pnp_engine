@@ -15,6 +15,8 @@ export interface ServerConfig {
   readonly webDirectory: string;
   /** Feste PIN aus der Umgebung; sonst wird eine PIN erzeugt und gespeichert. */
   readonly gameMasterPin?: string;
+  /** Mitgelieferte Welten (*.pnpworld.json), die beim Start ergänzt werden. */
+  readonly bundledWorldsDirectory?: string;
 }
 
 export function loadServerConfig(
@@ -34,6 +36,7 @@ export function loadServerConfig(
     port,
     dataDirectory,
     webDirectory,
+    bundledWorldsDirectory: resolve(projectRoot, 'worlds'),
     ...(pin ? { gameMasterPin: pin } : {}),
   };
 }

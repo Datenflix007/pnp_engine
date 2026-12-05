@@ -11,6 +11,7 @@ import {
 } from '@pnp-engine/shared';
 import { useEffect, useRef, useState } from 'react';
 import { MapView } from '../components/MapView';
+import { TrackerDisplay } from '../components/Trackers';
 import { Empty, HpBar, Modal, NumberInput, Portrait } from '../components/ui';
 import { RARITY_COLORS } from '../gm/editors/ItemEditor';
 
@@ -42,7 +43,7 @@ export function CharacterTab({ view, act, onLeave }: TabProps & { onLeave: () =>
             <p className="muted">{character.concept}</p>
           </div>
         </div>
-        <HpBar hp={character.hp} maxHp={character.maxHp} />
+        {view.useHitPoints ? <HpBar hp={character.hp} maxHp={character.maxHp} /> : null}
         {character.conditions.length > 0 ? (
           <div className="row wrap">
             {character.conditions.map((condition) => (
@@ -72,6 +73,17 @@ export function CharacterTab({ view, act, onLeave }: TabProps & { onLeave: () =>
         {character.description ? <p>{character.description}</p> : null}
       </section>
 
+      {view.trackers.length > 0 ? (
+        <section className="card">
+          <h3>Lage der Gruppe</h3>
+          <div className="tracker-list">
+            {view.trackers.map((tracker) => (
+              <TrackerDisplay key={tracker.id} tracker={tracker} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {character.abilities.length > 0 ? (
         <section className="card">
           <h3>Fähigkeiten</h3>
@@ -88,7 +100,7 @@ export function CharacterTab({ view, act, onLeave }: TabProps & { onLeave: () =>
 
       {character.secret ? (
         <section className="card secret-card">
-          <h3>🔒 Dein Geheimnis</h3>
+          <h3>Dein Geheimnis</h3>
           {showSecret ? (
             <p>{character.secret}</p>
           ) : (
@@ -100,8 +112,15 @@ export function CharacterTab({ view, act, onLeave }: TabProps & { onLeave: () =>
         </section>
       ) : null}
 
+      {view.rulesSummary ? (
+        <section className="card">
+          <h3>Regeln in Kürze</h3>
+          <p className="rules-text">{view.rulesSummary}</p>
+        </section>
+      ) : null}
+
       <section className="card">
-        <h3>📝 Notizen</h3>
+        <h3>Notizen</h3>
         <textarea
           rows={5}
           value={notes}

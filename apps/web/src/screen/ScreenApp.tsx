@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { EVENT_ICONS } from '../components/fields';
 import { MapView } from '../components/MapView';
 import { Qr } from '../components/Qr';
+import { TrackerDisplay } from '../components/Trackers';
 import { HpBar, Portrait } from '../components/ui';
 import { useRemaining } from '../lib/deadline';
 import { formatSeconds } from '../lib/hooks';
@@ -44,22 +45,34 @@ export function ScreenApp() {
           <code className="screen-url">{joinUrl}</code>
         </div>
       ) : (
-        <ScreenContent view={view} joinUrl={joinUrl} />
+        <ScreenContent view={view} joinUrl={joinUrl} altUrls={info?.joinUrls.slice(1) ?? []} />
       )}
       <span className="screen-hint">Doppelklick: Vollbild</span>
     </main>
   );
 }
 
-function ScreenContent({ view, joinUrl }: { view: ScreenView; joinUrl: string }) {
+function ScreenContent({
+  view,
+  joinUrl,
+  altUrls,
+}: {
+  view: ScreenView;
+  joinUrl: string;
+  altUrls: string[];
+}) {
   const { presentation } = view;
   const openEvent = view.event && view.event.status === 'open' ? view.event : undefined;
   return (
     <>
       {presentation.mode === 'lobby' ? (
         <div className="screen-lobby">
+          {view.coverImageUrl ? (
+            <img className="screen-cover" src={view.coverImageUrl} alt="" />
+          ) : (
+            <span />
+          )}
           <div className="screen-lobby-text">
-            <p className="eyebrow">Pen &amp; Paper</p>
             <h1 className="screen-title">{view.worldName}</h1>
             {view.worldDescription ? <p className="screen-sub">{view.worldDescription}</p> : null}
             <div className="screen-party-row">
@@ -91,6 +104,11 @@ function ScreenContent({ view, joinUrl }: { view: ScreenView; joinUrl: string })
               <Qr text={`${joinUrl}/#/play`} size={300} />
               <p>Mit dem Handy scannen</p>
               <code className="screen-url">{joinUrl}</code>
+              {altUrls.length > 0 ? (
+                <p className="screen-alt-urls">
+                  Klappt es nicht? Auch erreichbar unter {altUrls.join(', ')}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -134,10 +152,15 @@ function ScreenContent({ view, joinUrl }: { view: ScreenView; joinUrl: string })
 
       {presentation.mode === 'handout' && view.handout ? (
         <div className="screen-handout">
-          <article className="parchment">
-            <h1>{view.handout.title}</h1>
+          <article className={`parchment${view.handout.text ? '' : ' image-only'}`}>
+            {view.handout.imageUrl && !view.handout.text ? <h1>{view.handout.title}</h1> : null}
             {view.handout.imageUrl ? <img src={view.handout.imageUrl} alt="" /> : null}
-            {view.handout.text ? <p>{view.handout.text}</p> : null}
+            {view.handout.text ? (
+              <div className="parchment-text">
+                <h1>{view.handout.title}</h1>
+                <p>{view.handout.text}</p>
+              </div>
+            ) : null}
           </article>
         </div>
       ) : null}
@@ -182,6 +205,19 @@ function ScreenContent({ view, joinUrl }: { view: ScreenView; joinUrl: string })
       ) : null}
 
       {presentation.mode === 'black' ? <div className="screen-black" /> : null}
+
+      {view.trackers.length > 0 &&
+      (presentation.mode === 'map' || presentation.mode === 'party') ? (
+        <div className="screen-trackers">
+          {view.trackers.map((tracker) => (
+            <TrackerDisplay
+              key={tracker.id}
+              tracker={tracker}
+              large={presentation.mode === 'party'}
+            />
+          ))}
+        </div>
+      ) : null}
 
       {openEvent && presentation.mode !== 'event' && presentation.mode !== 'black' ? (
         <EventTicker event={openEvent} />

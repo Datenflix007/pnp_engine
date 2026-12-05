@@ -282,7 +282,14 @@ export function EventSpecEditor({
           <Field label="Würfel" hint="z. B. 1d20, 2W6+1">
             <TextInput value={spec.dice} onChange={(dice) => onChange({ ...spec, dice })} />
           </Field>
-          <Field label="Schwierigkeit (Mindestwert)">
+          <Field
+            label={spec.rollUnder ? 'Modifikator auf den Zielwert' : 'Schwierigkeit (Mindestwert)'}
+            hint={
+              spec.rollUnder
+                ? 'Erfolg, wenn Wurf ≤ Attribut + Modifikator (z. B. −1 = schwerer).'
+                : 'Erfolg, wenn Wurf + Attribut ≥ Schwierigkeit.'
+            }
+          >
             <NumberInput
               value={spec.difficulty}
               onChange={(difficulty) => onChange({ ...spec, difficulty })}
@@ -295,6 +302,18 @@ export function EventSpecEditor({
               onChange={(durationSec) => onChange({ ...spec, durationSec })}
             />
           </Field>
+          <Toggle
+            checked={spec.rollUnder ?? false}
+            label="Unterwürfeln (Wurf ≤ Attribut)"
+            onChange={(rollUnder) =>
+              onChange({
+                ...spec,
+                rollUnder,
+                difficulty: rollUnder ? 0 : 12,
+                dice: rollUnder ? '1d6' : '1d20',
+              })
+            }
+          />
           <Toggle
             checked={spec.hideDifficulty}
             label="Schwierigkeit geheim halten"
@@ -327,7 +346,9 @@ export function describeSpec(spec: EventSpec): string {
     case 'qte':
       return `${spec.prompt} · ${QTE_MODE_LABELS[spec.mode].split(' ')[0]} · ${spec.durationSec}s`;
     case 'check':
-      return `${spec.prompt} · ${spec.dice} gegen ${spec.difficulty}`;
+      return spec.rollUnder
+        ? `${spec.prompt} · ${spec.dice} ≤ Attribut${spec.difficulty ? ` ${spec.difficulty > 0 ? '+' : '−'} ${Math.abs(spec.difficulty)}` : ''}`
+        : `${spec.prompt} · ${spec.dice} gegen ${spec.difficulty}`;
     case 'timer':
       return `${spec.label} · ${spec.durationSec}s`;
   }
