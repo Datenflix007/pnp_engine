@@ -260,6 +260,39 @@ export interface TrackerDef {
   description: string;
 }
 
+export const RELATION_KINDS = ['ally', 'conflict', 'member', 'knows', 'owns'] as const;
+export type RelationKind = (typeof RELATION_KINDS)[number];
+
+export const RELATION_KIND_LABELS: Record<RelationKind, string> = {
+  ally: 'verbündet',
+  conflict: 'Spannung',
+  member: 'gehört zu',
+  knows: 'kennt / Bezug',
+  owns: 'besitzt / hütet',
+};
+
+/** Beziehung zwischen zwei Elementen der Welt (nur für die Spielleitung). */
+export interface Relation {
+  id: string;
+  /** Knotenschlüssel, z. B. „tpl:…“, „npc:…“, „loc:…“, „item:…“, „node:…“. */
+  from: string;
+  to: string;
+  kind: RelationKind;
+  label: string;
+  notes: string;
+  /** Den Spielern (noch) unbekannt. */
+  secret: boolean;
+}
+
+/** Frei angelegter Knoten im Beziehungsnetz, z. B. eine Fraktion. */
+export interface GraphNode {
+  id: string;
+  label: string;
+  icon: string;
+  color: string;
+  description: string;
+}
+
 export interface World {
   schemaVersion: number;
   id: string;
@@ -280,5 +313,9 @@ export interface World {
   maps: GameMap[];
   handouts: Handout[];
   eventTemplates: EventTemplate[];
+  relations: Relation[];
+  graphNodes: GraphNode[];
+  /** Gespeicherte Positionen im Beziehungsnetz (0–1000 × 0–700). */
+  graphLayout: Record<string, { x: number; y: number }>;
   updatedAt: number;
 }

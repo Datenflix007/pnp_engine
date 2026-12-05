@@ -4,6 +4,8 @@ import {
   buildNpcPrompt,
   createDemoWorld,
   createSession,
+  graphEntities,
+  layoutGraph,
   normalizeWorld,
   parseDice,
   parseNpcReply,
@@ -413,5 +415,36 @@ describe('Unterwürfeln und Zähler', () => {
         context(),
       ).ok,
     ).toBe(false);
+  });
+});
+
+describe('Beziehungsnetz', () => {
+  it('normalisiert Relationen, verwirft Selbstbezüge und liefert alle Knoten', () => {
+    const world = normalizeWorld({
+      ...createDemoWorld(),
+      graphNodes: [{ id: 'orden', label: 'Orden' }],
+      relations: [
+        { from: 'npc:npc_marga', to: 'node:orden', kind: 'member', label: 'Mitglied' },
+        { from: 'npc:npc_marga', to: 'npc:npc_marga', kind: 'ally' },
+        { from: 'npc:npc_anselm', to: 'tpl:tpl_jaegerin', kind: 'quatsch' },
+      ],
+    });
+    expect(world.relations).toHaveLength(2);
+    expect(world.relations[1]?.kind).toBe('knows');
+    const keys = graphEntities(world).map((entity) => entity.key);
+    expect(keys).toContain('node:orden');
+    expect(keys).toContain('loc:loc_platz');
+  });
+
+  it('Kraft-Layout hält Knoten im Feld und zieht verbundene zusammen', () => {
+    const keys = ['a', 'b', 'c', 'd'];
+    const layout = layoutGraph(keys, [{ from: 'a', to: 'b' }]);
+    for (const key of keys) {
+      expect(layout[key]!.x).toBeGreaterThanOrEqual(40);
+      expect(layout[key]!.x).toBeLessThanOrEqual(960);
+    }
+    const distance = (p: string, q: string) =>
+      Math.hypot(layout[p]!.x - layout[q]!.x, layout[p]!.y - layout[q]!.y);
+    expect(distance('a', 'b')).toBeLessThan(distance('c', 'd') * 1.5);
   });
 });

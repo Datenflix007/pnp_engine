@@ -2883,3 +2883,130 @@ textarea {
   height: auto;
   max-height: 70vh;
 }
+
+/* ---- Beziehungsnetz ------------------------------------------------- */
+.relation-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 1.1rem;
+  align-items: start;
+}
+.live-center > .tabs {
+  border-bottom: 1.5px solid var(--tinte);
+  margin-bottom: 0.6rem;
+}
+.live-center > .tabs .tab.active {
+  margin-bottom: -1.5px;
+}
+.graph-view {
+  position: relative;
+  border: 2px solid var(--tinte);
+  outline: 4px solid var(--ocker);
+  outline-offset: -7px;
+  background-color: #e8d9b6;
+  background-image:
+    var(--putz-textur),
+    radial-gradient(ellipse at center, transparent 55%, rgb(110 70 30 / 25%) 100%);
+  user-select: none;
+  touch-action: none;
+}
+.graph-view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 10 / 7;
+}
+.graph-node {
+  cursor: grab;
+}
+.graph-node:active {
+  cursor: grabbing;
+}
+.graph-shape {
+  fill: var(--pergament);
+  stroke-width: 3.5;
+}
+.graph-node.kind-group .graph-shape {
+  fill: #f0dfc0;
+}
+.graph-node.is-selected .graph-shape {
+  stroke: var(--zinnober) !important;
+  stroke-width: 5;
+}
+.graph-icon {
+  font-size: 24px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.graph-label,
+.graph-badge,
+.graph-edge-label {
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #efe2c4;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.graph-label {
+  font-family: var(--fraktur);
+  font-size: 17px;
+  fill: var(--tinte);
+}
+.graph-badge {
+  font-family: var(--buch);
+  font-style: italic;
+  font-size: 13px;
+  fill: var(--rotbraun);
+}
+.graph-edge-label {
+  font-family: var(--buch);
+  font-style: italic;
+  font-size: 13px;
+}
+.graph-node.is-faded,
+.graph-edge.is-faded {
+  opacity: 0.22;
+}
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: 0.88rem;
+  margin: 0.5rem 0 0.2rem;
+  color: var(--tinte-weich);
+}
+.graph-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.graph-legend i {
+  display: inline-block;
+  width: 1.4rem;
+  height: 3px;
+}
+.graph-legend i.dashed {
+  background: repeating-linear-gradient(90deg, var(--tinte-weich) 0 5px, transparent 5px 9px);
+}
+.graph-filters {
+  gap: 0.35rem;
+}
+.relation-row {
+  border-bottom: 1px dotted var(--linie);
+  padding: 0.4rem 0 0.6rem;
+}
+.relation-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.3rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+@media (max-width: 900px) {
+  .relation-editor {
+    grid-template-columns: 1fr;
+  }
+}

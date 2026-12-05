@@ -2,11 +2,13 @@ import {
   EQUIP_SLOTS,
   ITEM_CATEGORIES,
   ITEM_RARITIES,
+  RELATION_KINDS,
   WORLD_SCHEMA_VERSION,
   type AttributeDef,
   type CharacterTemplate,
   type EventSpec,
   type EventTemplate,
+  type GraphNode,
   type GameMap,
   type Handout,
   type ItemDef,
@@ -14,6 +16,7 @@ import {
   type ItemStack,
   type MapLocation,
   type NpcDef,
+  type Relation,
   type TrackerDef,
   type World,
 } from './world.js';
@@ -120,6 +123,30 @@ export function createNpc(partial: Partial<NpcDef> = {}): NpcDef {
   };
 }
 
+export function createRelation(
+  partial: Partial<Relation> & Pick<Relation, 'from' | 'to'>,
+): Relation {
+  return {
+    id: partial.id ?? createId('rel'),
+    from: partial.from,
+    to: partial.to,
+    kind: partial.kind ?? 'knows',
+    label: partial.label ?? '',
+    notes: partial.notes ?? '',
+    secret: partial.secret ?? false,
+  };
+}
+
+export function createGraphNode(partial: Partial<GraphNode> = {}): GraphNode {
+  return {
+    id: partial.id ?? createId('node'),
+    label: partial.label ?? 'Neue Gruppe',
+    icon: partial.icon ?? '⚑',
+    color: partial.color ?? '#7a3b22',
+    description: partial.description ?? '',
+  };
+}
+
 export function createLocation(partial: Partial<MapLocation> = {}): MapLocation {
   return {
     id: partial.id ?? createId('loc'),
@@ -214,6 +241,9 @@ export function createEmptyWorld(name = 'Neue Kampagne'): World {
     maps: [],
     handouts: [],
     eventTemplates: [],
+    relations: [],
+    graphNodes: [],
+    graphLayout: {},
     updatedAt: Date.now(),
   };
 }
@@ -498,6 +528,46 @@ export function normalizeWorld(input: unknown): World {
         spec: normalizeEventSpec(template.spec),
       }),
     );
+
+  result.graphNodes = arr(input.graphNodes)
+    .filter(isObject)
+    .map((node) =>
+      createGraphNode({
+        id: str(node.id) || createId('node'),
+        label: str(node.label, 'Gruppe'),
+        icon: str(node.icon, '⚑') || '⚑',
+        color: str(node.color, '#7a3b22'),
+        description: str(node.description),
+      }),
+    );
+
+  result.relations = arr(input.relations)
+    .filter(isObject)
+    .map((relation) =>
+      createRelation({
+        id: str(relation.id) || createId('rel'),
+        from: str(relation.from),
+        to: str(relation.to),
+        kind: pick(relation.kind, RELATION_KINDS, 'knows'),
+        label: str(relation.label),
+        notes: str(relation.notes),
+        secret: bool(relation.secret, false),
+      }),
+    )
+    .filter((relation) => relation.from && relation.to && relation.from !== relation.to);
+
+  const layout: Record<string, { x: number; y: number }> = {};
+  if (isObject(input.graphLayout)) {
+    for (const [key, value] of Object.entries(input.graphLayout)) {
+      if (isObject(value)) {
+        layout[key] = {
+          x: Math.min(1000, Math.max(0, num(value.x, 500))),
+          y: Math.min(700, Math.max(0, num(value.y, 350))),
+        };
+      }
+    }
+  }
+  result.graphLayout = layout;
 
   return result;
 }

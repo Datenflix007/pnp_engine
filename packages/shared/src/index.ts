@@ -8,3 +8,4 @@ export * from './projections.js';
 export * from './npc-ai.js';
 export * from './demo-world.js';
 export * from './protocol.js';
+export * from './graph.js';

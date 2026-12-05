@@ -6,6 +6,7 @@ import { ChatPanel } from './live/ChatPanel';
 import { EventsPanel } from './live/EventsPanel';
 import { HeroesPanel } from './live/HeroesPanel';
 import { MapPanel } from './live/MapPanel';
+import { NetworkPanel } from './live/NetworkPanel';
 import { NpcPanel } from './live/NpcPanel';
 import { SessionPanel } from './live/SessionPanel';
 
@@ -21,6 +22,7 @@ type SideTab = 'heroes' | 'npcs' | 'events' | 'chat';
 export function LiveView({ session, connection }: Omit<LiveProps, 'act'>) {
   const run = useAction();
   const [tab, setTab] = useState<SideTab>('heroes');
+  const [center, setCenter] = useState<'map' | 'network'>('map');
   const act = (command: Command, success?: string) => run(() => connection.send(command), success);
   const props: LiveProps = { session, connection, act };
   const openEvents = session.events.filter((event) => event.status === 'open').length;
@@ -34,7 +36,15 @@ export function LiveView({ session, connection }: Omit<LiveProps, 'act'>) {
         <SessionPanel {...props} />
       </div>
       <div className="live-center">
-        <MapPanel {...props} />
+        <Tabs
+          tabs={[
+            { id: 'map', label: 'Karte' },
+            { id: 'network', label: 'Beziehungsnetz' },
+          ]}
+          active={center}
+          onChange={setCenter}
+        />
+        {center === 'map' ? <MapPanel {...props} /> : <NetworkPanel session={session} />}
       </div>
       <div className="live-right">
         <Tabs

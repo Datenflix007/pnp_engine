@@ -34,6 +34,10 @@ Gespräch am Tisch bleiben analog.
   Beute pro Ort, Übergänge zu weiteren Karten (z. B. Dungeon-Ebenen).
 - **NPCs:** Beschreibung, Persönlichkeit, Ziele, Geheimnisse, Platzierung auf
   einem Ort, optional KI-gesteuert.
+- **Beziehungsnetz:** Figuren, NPCs, Orte, Gegenstände und frei anlegbare
+  Gruppen (Fraktionen, Orden …) als Netzwerk; Beziehungen typisiert
+  (verbündet, Spannung, gehört zu, kennt, besitzt/hütet), mit Notiz und
+  optional geheim. Knoten frei verschiebbar oder automatisch anordnen.
 - **Handouts** (Briefe, Aushänge, Bilder) und **Ereignisvorlagen**.
 - Welten exportieren/importieren als `.pnpworld.json`.
 
@@ -48,6 +52,8 @@ Gespräch am Tisch bleiben analog.
   (Hämmern, Reaktion, Symbolsequenz), Proben (digital oder mit echtem Würfel,
   Attribut + Ausrüstung werden eingerechnet, Schwierigkeit optional geheim),
   Countdowns. Ergebnisse gezielt aufdecken.
+- Beziehungsnetz live (umschaltbar mit der Karte): wer wird gespielt, Haltung
+  und Sichtbarkeit der NPCs, wer hält sich gerade wo auf.
 - Leinwand steuern: Lobby, Karte, Handout, großer Text, Ereignis, Heldengruppe,
   Schwarz.
 - Chat an alle oder geheim an einzelne Spieler, verdeckte Würfe, Spielstand sichern.

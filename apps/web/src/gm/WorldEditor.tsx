@@ -11,8 +11,10 @@ import { HandoutEditor } from './editors/HandoutEditor';
 import { ItemEditor } from './editors/ItemEditor';
 import { MapEditor } from './editors/MapEditor';
 import { NpcEditor } from './editors/NpcEditor';
+import { RelationEditor } from './editors/RelationEditor';
 
-type TabId = 'general' | 'items' | 'characters' | 'npcs' | 'maps' | 'handouts' | 'events';
+type TabId =
+  'general' | 'items' | 'characters' | 'npcs' | 'maps' | 'relations' | 'handouts' | 'events';
 
 export interface EditorProps {
   world: World;
@@ -80,6 +82,7 @@ export function WorldEditor({
     { id: 'characters', label: 'Charaktervorlagen', badge: world.characterTemplates.length },
     { id: 'npcs', label: 'NPCs', badge: world.npcs.length },
     { id: 'maps', label: 'Karten & Orte', badge: world.maps.length },
+    { id: 'relations', label: 'Beziehungen', badge: world.relations.length },
     { id: 'handouts', label: 'Handouts', badge: world.handouts.length },
     { id: 'events', label: 'Ereignisse', badge: world.eventTemplates.length },
   ];
@@ -143,6 +146,7 @@ export function WorldEditor({
         {tab === 'characters' ? <CharacterTemplateEditor {...props} /> : null}
         {tab === 'npcs' ? <NpcEditor {...props} /> : null}
         {tab === 'maps' ? <MapEditor {...props} /> : null}
+        {tab === 'relations' ? <RelationEditor {...props} /> : null}
         {tab === 'handouts' ? <HandoutEditor {...props} /> : null}
         {tab === 'events' ? <EventTemplateEditor {...props} /> : null}
       </div>
