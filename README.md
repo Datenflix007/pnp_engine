@@ -38,6 +38,17 @@ Gespräch am Tisch bleiben analog.
   Gruppen (Fraktionen, Orden …) als Netzwerk; Beziehungen typisiert
   (verbündet, Spannung, gehört zu, kennt, besitzt/hütet), mit Notiz und
   optional geheim. Knoten frei verschiebbar oder automatisch anordnen.
+- **Kapitel / Akte:** das Abenteuer in Abschnitte gliedern – je mit Einleitung,
+  Startkarte, freigeschalteten Quests und Handout oder Titelkarte für die
+  Leinwand, dazu ein Ablaufzettel für die Spielleitung.
+- **Quests:** Haupt- und Nebenquests mit Auftraggeber (NPC), Zielen (optional
+  oder verborgen bis zum Aufdecken) und Belohnung in Geld und Gegenständen.
+- **Darstellung pro Welt:** Schrift für Überschriften (Fraktur, Unziale,
+  Kapitalis, Fantasy, Buchdruck …) und Fließtext, Grundschriftgröße, Farbpalette
+  (Fresko, Pergament, Nacht, Wald, Eis, Glut), eigene Haupt- und Akzentfarbe,
+  Leinwand-Hintergrund (auch eigenes Bild) und die Bezeichnung der Abschnitte
+  („Kapitel“, „Akt“, „Episode“ …). Die Vorschau wirkt sofort beim Bearbeiten und
+  gilt in der Runde für Spielleitung, Handys und Leinwand.
 - **Handouts** (Briefe, Aushänge, Bilder) und **Ereignisvorlagen**.
 - Welten exportieren/importieren als `.pnpworld.json`.
 
@@ -52,10 +63,14 @@ Gespräch am Tisch bleiben analog.
   (Hämmern, Reaktion, Symbolsequenz), Proben (digital oder mit echtem Würfel,
   Attribut + Ausrüstung werden eingerechnet, Schwierigkeit optional geheim),
   Countdowns. Ergebnisse gezielt aufdecken.
+- **Kapitel starten:** wechselt Karte, schaltet die Quests frei, zeigt die
+  Titelkarte auf der Leinwand und meldet es im Chat.
+- **Quests live:** Status setzen, Ziele abhaken, verborgene Ziele aufdecken,
+  Belohnung mit einem Klick an alle Helden verteilen.
 - Beziehungsnetz live (umschaltbar mit der Karte): wer wird gespielt, Haltung
   und Sichtbarkeit der NPCs, wer hält sich gerade wo auf.
 - Leinwand steuern: Lobby, Karte, Handout, großer Text, Ereignis, Heldengruppe,
-  Schwarz.
+  Kapitel-Titel, Questbuch, Schwarz.
 - Chat an alle oder geheim an einzelne Spieler, verdeckte Würfe, Spielstand sichern.
 
 **Spieler (Handy)**
@@ -65,6 +80,7 @@ Gespräch am Tisch bleiben analog.
 - Charakterbogen mit effektiven Attributen, Fähigkeiten, Geheimnis, Notizen.
 - **Inventar:** benutzen, anlegen/ablegen, wegwerfen, an Mitspieler übergeben,
   Geld übergeben.
+- **Questbuch** mit aktuellem Kapitel, offenen und erledigten Aufträgen.
 - Karte mit aufgedeckten Orten, Figuren und NPCs; selbst gehen, wenn erlaubt.
 - Ereignisse erscheinen als Vollbild (mit Vibration), Chat mit Spielleitung,
   Gruppe und NPCs, Würfel.
@@ -96,6 +112,17 @@ ein eigener API-Schlüssel nötig. Der Schlüssel liegt nur auf dem Server
   Messtischblatt, alle Handouts und Rätselblätter (Lösungen nur in den
   Spielleiter-Notizen), Proben im W6-System (Wurf ≤ Eigenschaft), Uhren für
   Ansehen, Zugang Dom, Archiv-Goodwill und die geheime Fraternitas-Uhr.
+- **Das Siegel der Sternenkrone** – eigene High-Fantasy-Welt, die zeigt, was
+  technisch geht: drei Akte und ein Epilog mit Kartenwechsel (Hafenstadt
+  Morhaven, Nebelwald, Sternenfeste – alle Karten als gezeichnete SVGs),
+  sieben Haupt- und Nebenquests mit verborgenen Zielen und Belohnungen, fünf
+  Heldinnen und Helden mit Geheimnissen, die ineinandergreifen, acht NPCs
+  (fünf antworten per KI, einer ist der verborgene Verräter), 25 Gegenstände
+  mit Effekten (Heilung, Schaden, Attributboni, Gold), eine geheime
+  Dämmerungs-Uhr, Ereignisvorlagen aller Arten (Abstimmungen, drei QTE-Arten,
+  Proben mit 1W20, verdeckte Schwierigkeit, Countdowns), Fraktionen im
+  Beziehungsnetz und eine eigene Darstellung (Nacht-Palette, Unziale, „Akt“).
+  Erzeugt von `tools/worlds/build-sternenkrone.mjs`.
 - **Das Geheimnis von Ravenhill** – kleine Demo.
 
 Welten im Ordner `worlds/` werden beim Serverstart ergänzt, falls sie im

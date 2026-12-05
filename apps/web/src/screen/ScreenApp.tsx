@@ -1,4 +1,4 @@
-import type { AnyView, PublicEvent, ScreenView, ServerInfo } from '@pnp-engine/shared';
+import type { AnyView, PublicEvent, PublicQuest, ScreenView, ServerInfo } from '@pnp-engine/shared';
 import { useEffect, useState } from 'react';
 import { EVENT_ICONS } from '../components/fields';
 import { MapView } from '../components/MapView';
@@ -8,6 +8,7 @@ import { HpBar, Portrait } from '../components/ui';
 import { useRemaining } from '../lib/deadline';
 import { formatSeconds } from '../lib/hooks';
 import { useGameConnection } from '../lib/socket';
+import { useWorldTheme } from '../lib/theme';
 
 const SCREEN_AUTH = { role: 'screen' as const };
 
@@ -23,10 +24,21 @@ export function ScreenApp() {
 
   const joinUrl = info?.joinUrls[0] ?? window.location.origin;
   const view = connection.view;
+  const theme = view && 'theme' in view ? view.theme : undefined;
+  // Die Leinwand bleibt dunkel; Schriften und eigene Farben der Welt gelten trotzdem.
+  useWorldTheme(theme, false);
 
   return (
     <main
       className="screen"
+      data-bg={theme?.screenBackground ?? 'gewoelbe'}
+      style={
+        theme?.screenBackground === 'bild' && theme.screenImageUrl
+          ? {
+              backgroundImage: `linear-gradient(rgb(0 0 0 / 45%), rgb(0 0 0 / 55%)), url("${theme.screenImageUrl}")`,
+            }
+          : undefined
+      }
       onDoubleClick={() => {
         if (!document.fullscreenElement)
           void document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -204,6 +216,19 @@ function ScreenContent({
         </div>
       ) : null}
 
+      {presentation.mode === 'stage' && view.stage ? (
+        <div className="screen-center screen-stage">
+          <span className="screen-stage-label">
+            {view.stage.label} {toRoman(view.stage.number)}
+          </span>
+          <h1 className="screen-title">{view.stage.title}</h1>
+          <span className="screen-stage-rule" aria-hidden="true" />
+          {view.stage.intro ? <p className="screen-stage-intro">{view.stage.intro}</p> : null}
+        </div>
+      ) : null}
+
+      {presentation.mode === 'quests' ? <ScreenQuests quests={view.quests} /> : null}
+
       {presentation.mode === 'black' ? <div className="screen-black" /> : null}
 
       {view.trackers.length > 0 &&
@@ -293,6 +318,65 @@ function EventTicker({ event }: { event: PublicEvent }) {
       {EVENT_ICONS[spec.kind]}{' '}
       {spec.kind === 'poll' ? spec.question : spec.kind === 'timer' ? spec.label : spec.prompt}
       {remaining !== undefined ? <strong>{formatSeconds(remaining)}</strong> : null}
+    </div>
+  );
+}
+
+const ROMAN_NUMERALS: [number, string][] = [
+  [10, 'X'],
+  [9, 'IX'],
+  [5, 'V'],
+  [4, 'IV'],
+  [1, 'I'],
+];
+function toRoman(value: number): string {
+  let rest = value;
+  let out = '';
+  for (const [amount, glyph] of ROMAN_NUMERALS)
+    while (rest >= amount) {
+      out += glyph;
+      rest -= amount;
+    }
+  return out || String(value);
+}
+
+function ScreenQuests({ quests }: { quests: PublicQuest[] }) {
+  if (quests.length === 0)
+    return (
+      <div className="screen-center">
+        <p className="screen-sub">Noch keine Aufträge.</p>
+      </div>
+    );
+  return (
+    <div className="screen-quests">
+      <h1 className="screen-caption">Questbuch</h1>
+      <div className="screen-quest-grid">
+        {quests.map((quest) => (
+          <article
+            key={quest.id}
+            className={`screen-quest ${quest.status}${quest.main ? ' main' : ''}`}
+          >
+            <h2>
+              {quest.main ? '⚜ ' : '✦ '}
+              {quest.title}
+              {quest.status === 'completed' ? ' ✓' : quest.status === 'failed' ? ' ✗' : ''}
+            </h2>
+            {quest.giver ? (
+              <p className="screen-quest-giver">
+                {quest.giver.portrait} {quest.giver.name}
+              </p>
+            ) : null}
+            <ul>
+              {quest.objectives.map((objective) => (
+                <li key={objective.id} className={objective.done ? 'done' : ''}>
+                  {objective.done ? '☑' : '☐'} {objective.text}
+                  {objective.optional ? <em> (optional)</em> : null}
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }

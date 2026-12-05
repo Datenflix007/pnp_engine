@@ -9,7 +9,7 @@ import type {
   Session,
   SessionSettings,
 } from './session.js';
-import type { AttributeDef, EventSpec, GameMap, Handout, ItemDef } from './world.js';
+import type { AttributeDef, EventSpec, GameMap, Handout, ItemDef, WorldTheme } from './world.js';
 
 /**
  * Projektionen: Der Server schickt nie den vollständigen Zustand an alle.
@@ -46,6 +46,25 @@ export interface AvailableCharacter {
   portrait: string;
   imageUrl?: string;
   color: string;
+}
+
+export interface PublicQuest {
+  id: string;
+  title: string;
+  description: string;
+  main: boolean;
+  status: 'active' | 'completed' | 'failed';
+  giver?: { name: string; portrait: string };
+  objectives: { id: string; text: string; optional: boolean; done: boolean }[];
+  rewardText: string;
+}
+
+export interface PublicStage {
+  label: string;
+  title: string;
+  intro: string;
+  /** 1-basierte Nummer des Kapitels. */
+  number: number;
 }
 
 export interface PublicTracker {
@@ -115,6 +134,7 @@ export interface PublicEvent {
 }
 
 export interface PlayerView {
+  theme: WorldTheme;
   role: 'player';
   sessionId: string;
   worldName: string;
@@ -124,6 +144,8 @@ export interface PlayerView {
   rulesSummary: string;
   attributes: AttributeDef[];
   trackers: PublicTracker[];
+  quests: PublicQuest[];
+  stage?: PublicStage;
   lobbyOpen: boolean;
   settings: SessionSettings;
   you: Player;
@@ -140,6 +162,7 @@ export interface PlayerView {
 }
 
 export interface ScreenView {
+  theme: WorldTheme;
   role: 'screen';
   sessionId: string;
   worldName: string;
@@ -148,6 +171,8 @@ export interface ScreenView {
   lobbyOpen: boolean;
   useHitPoints: boolean;
   trackers: PublicTracker[];
+  quests: PublicQuest[];
+  stage?: PublicStage;
   presentation: Presentation;
   handout?: Handout;
   map?: PublicMap;
@@ -161,6 +186,7 @@ export interface ScreenView {
 
 /** Lobby-Ansicht für Geräte, die noch keinem Spieler zugeordnet sind. */
 export interface GuestView {
+  theme: WorldTheme;
   role: 'guest';
   sessionId: string;
   worldName: string;
@@ -192,6 +218,56 @@ function names(session: Session, messages: ChatMessage[] = []): Record<string, s
     }
   }
   return result;
+}
+
+export function publicQuests(session: Session): PublicQuest[] {
+  const result: PublicQuest[] = [];
+  for (const quest of session.world.quests) {
+    const progress = session.quests[quest.id];
+    if (!progress || progress.status === 'hidden') continue;
+    const giver = quest.giverNpcId
+      ? session.world.npcs.find((npc) => npc.id === quest.giverNpcId)
+      : undefined;
+    result.push({
+      id: quest.id,
+      title: quest.title,
+      description: quest.description,
+      main: quest.main,
+      status: progress.status,
+      ...(giver ? { giver: { name: giver.name, portrait: giver.portrait } } : {}),
+      objectives: quest.objectives
+        .filter(
+          (objective) =>
+            !objective.hidden ||
+            progress.revealed.includes(objective.id) ||
+            progress.done.includes(objective.id),
+        )
+        .map((objective) => ({
+          id: objective.id,
+          text: objective.text,
+          optional: objective.optional,
+          done: progress.done.includes(objective.id),
+        })),
+      rewardText: quest.rewardText,
+    });
+  }
+  // Hauptquests zuerst, aktive vor abgeschlossenen.
+  const order = { active: 0, completed: 1, failed: 2 } as const;
+  return result.sort(
+    (a, b) => order[a.status] - order[b.status] || Number(b.main) - Number(a.main),
+  );
+}
+
+export function publicStage(session: Session): PublicStage | undefined {
+  const index = session.world.stages.findIndex((stage) => stage.id === session.activeStageId);
+  const stage = session.world.stages[index];
+  if (!stage) return undefined;
+  return {
+    label: session.world.theme.stageLabel,
+    title: stage.title,
+    intro: stage.intro,
+    number: index + 1,
+  };
 }
 
 export function publicTrackers(session: Session): PublicTracker[] {
@@ -379,6 +455,7 @@ export function projectForPlayer(session: Session, playerId: string): PlayerView
 
   return {
     role: 'player',
+    theme: session.world.theme,
     sessionId: session.id,
     worldName: session.world.name,
     worldDescription: session.world.description,
@@ -387,6 +464,8 @@ export function projectForPlayer(session: Session, playerId: string): PlayerView
     rulesSummary: session.world.rulesSummary,
     attributes: session.world.attributes,
     trackers: publicTrackers(session),
+    quests: publicQuests(session),
+    ...(publicStage(session) ? { stage: publicStage(session) as PublicStage } : {}),
     lobbyOpen: session.lobbyOpen,
     settings: session.settings,
     you: { ...player },
@@ -423,6 +502,7 @@ export function projectForScreen(session: Session): ScreenView {
     .map((player) => player.name);
   return {
     role: 'screen',
+    theme: session.world.theme,
     sessionId: session.id,
     worldName: session.world.name,
     worldDescription: session.world.description,
@@ -430,6 +510,8 @@ export function projectForScreen(session: Session): ScreenView {
     lobbyOpen: session.lobbyOpen,
     useHitPoints: session.world.useHitPoints,
     trackers: publicTrackers(session),
+    quests: publicQuests(session),
+    ...(publicStage(session) ? { stage: publicStage(session) as PublicStage } : {}),
     presentation: session.presentation,
     ...(handout === undefined ? {} : { handout }),
     ...(map === undefined ? {} : { map: publicMap(session, map) as PublicMap }),
@@ -445,6 +527,7 @@ export function projectForScreen(session: Session): ScreenView {
 export function projectForGuest(session: Session): GuestView {
   return {
     role: 'guest',
+    theme: session.world.theme,
     sessionId: session.id,
     worldName: session.world.name,
     worldDescription: session.world.description,

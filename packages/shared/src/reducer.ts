@@ -8,6 +8,7 @@ import {
   type EventResponse,
   type LiveEvent,
   type NpcState,
+  type QuestProgress,
   type Session,
 } from './session.js';
 import type { CharacterTemplate, ItemDef, NpcDef, World } from './world.js';
@@ -142,6 +143,8 @@ export function createSession(
   const firstMap = snapshot.maps[0];
   const trackers: Record<string, number> = {};
   for (const tracker of snapshot.trackers) trackers[tracker.id] = tracker.start;
+  const quests: Record<string, QuestProgress> = {};
+  for (const quest of snapshot.quests) quests[quest.id] = emptyQuestProgress();
   return {
     schemaVersion: SESSION_SCHEMA_VERSION,
     id: context.createId('session'),
@@ -154,6 +157,7 @@ export function createSession(
     npcs,
     ...(firstMap === undefined ? {} : { activeMapId: firstMap.id }),
     revealed,
+    quests,
     trackers,
     events: [],
     messages: [],
@@ -161,6 +165,10 @@ export function createSession(
     presentation: { mode: 'lobby' },
     settings: { allowPlayerMovement: false, allowTrade: true, showPartyHp: true },
   };
+}
+
+export function emptyQuestProgress(): QuestProgress {
+  return { status: 'hidden', done: [], revealed: [], rewarded: false };
 }
 
 /** Fügt Items hinzu; wirft bei vollem Inventar. */
@@ -921,6 +929,96 @@ function handleGm(session: Session, command: Command, context: ReducerContext): 
       const npc = session.npcs[command.npcId];
       if (npc === undefined) fail('NPC nicht gefunden.');
       pushNpcMessage(session, context, npc, command.to, command.text);
+      return;
+    }
+    case 'STAGE_START': {
+      const stage = session.world.stages.find((candidate) => candidate.id === command.stageId);
+      if (stage === undefined) fail('Kapitel nicht gefunden.');
+      session.activeStageId = stage.id;
+      if (
+        stage.mapId &&
+        session.world.maps.some((map) => map.id === stage.mapId) &&
+        session.activeMapId !== stage.mapId
+      ) {
+        session.activeMapId = stage.mapId;
+        for (const character of Object.values(session.characters)) delete character.locationId;
+      }
+      for (const questId of stage.questIds) {
+        const progress = session.quests[questId];
+        const quest = session.world.quests.find((candidate) => candidate.id === questId);
+        if (progress && quest && progress.status === 'hidden') {
+          progress.status = 'active';
+          pushMessage(session, context, {
+            from: 'system',
+            to: 'all',
+            text: `Neue Quest: ${quest.title}`,
+          });
+        }
+      }
+      const handoutId = stage.handoutId;
+      session.presentation =
+        handoutId !== undefined &&
+        session.world.handouts.some((handout) => handout.id === handoutId)
+          ? { mode: 'handout', handoutId }
+          : { mode: 'stage' };
+      pushMessage(session, context, {
+        from: 'system',
+        to: 'all',
+        text: `${session.world.theme.stageLabel}: ${stage.title}`,
+      });
+      return;
+    }
+    case 'QUEST_SET_STATUS': {
+      const quest = session.world.quests.find((candidate) => candidate.id === command.questId);
+      if (quest === undefined) fail('Quest nicht gefunden.');
+      const progress = (session.quests[quest.id] ??= emptyQuestProgress());
+      if (progress.status === command.status) return;
+      progress.status = command.status;
+      const texts: Partial<Record<typeof command.status, string>> = {
+        active: `Neue Quest: ${quest.title}`,
+        completed: `Quest erfüllt: ${quest.title}`,
+        failed: `Quest gescheitert: ${quest.title}`,
+      };
+      const text = texts[command.status];
+      if (text) pushMessage(session, context, { from: 'system', to: 'all', text });
+      return;
+    }
+    case 'QUEST_OBJECTIVE': {
+      const quest = session.world.quests.find((candidate) => candidate.id === command.questId);
+      const objective = quest?.objectives.find((candidate) => candidate.id === command.objectiveId);
+      if (quest === undefined || objective === undefined) fail('Ziel nicht gefunden.');
+      const progress = (session.quests[quest.id] ??= emptyQuestProgress());
+      const toggle = (list: string[], on: boolean) =>
+        on ? [...new Set([...list, objective.id])] : list.filter((id) => id !== objective.id);
+      if (command.done !== undefined) progress.done = toggle(progress.done, command.done);
+      if (command.revealed !== undefined)
+        progress.revealed = toggle(progress.revealed, command.revealed);
+      // Erledigte verborgene Ziele werden automatisch sichtbar.
+      if (command.done && objective.hidden) progress.revealed = toggle(progress.revealed, true);
+      return;
+    }
+    case 'QUEST_REWARD': {
+      const quest = session.world.quests.find((candidate) => candidate.id === command.questId);
+      if (quest === undefined) fail('Quest nicht gefunden.');
+      const progress = (session.quests[quest.id] ??= emptyQuestProgress());
+      if (progress.rewarded) fail('Belohnung wurde bereits vergeben.');
+      const characters = command.characterIds.map((id) => getCharacter(session, id));
+      if (characters.length === 0) fail('Niemand ausgewählt.');
+      for (const character of characters) {
+        for (const stack of quest.rewardItems) {
+          const item = findItem(session.world, stack.itemId);
+          if (item) addItem(character, item, stack.quantity, context.createId, true);
+        }
+        character.gold += quest.rewardGold;
+        if (character.playerId !== undefined) {
+          pushMessage(session, context, {
+            from: 'system',
+            to: character.playerId,
+            text: `Belohnung für „${quest.title}“ erhalten.`,
+          });
+        }
+      }
+      progress.rewarded = true;
       return;
     }
     case 'TRACKER_SET': {

@@ -124,7 +124,7 @@ export interface RollLogEntry {
 }
 
 export type PresentationMode =
-  'lobby' | 'map' | 'handout' | 'message' | 'event' | 'party' | 'black';
+  'lobby' | 'map' | 'handout' | 'message' | 'event' | 'party' | 'stage' | 'quests' | 'black';
 
 export const PRESENTATION_MODE_LABELS: Record<PresentationMode, string> = {
   lobby: 'Lobby & QR-Code',
@@ -133,6 +133,8 @@ export const PRESENTATION_MODE_LABELS: Record<PresentationMode, string> = {
   message: 'Großer Text',
   event: 'Aktuelles Ereignis',
   party: 'Heldengruppe',
+  stage: 'Kapitel-Titel',
+  quests: 'Questbuch',
   black: 'Schwarz',
 };
 
@@ -151,6 +153,25 @@ export interface SessionSettings {
   showPartyHp: boolean;
 }
 
+export type QuestStatus = 'hidden' | 'active' | 'completed' | 'failed';
+
+export const QUEST_STATUS_LABELS: Record<QuestStatus, string> = {
+  hidden: 'verborgen',
+  active: 'aktiv',
+  completed: 'erfüllt',
+  failed: 'gescheitert',
+};
+
+export interface QuestProgress {
+  status: QuestStatus;
+  /** Erledigte Ziele. */
+  done: string[];
+  /** Aufgedeckte (ursprünglich verborgene) Ziele. */
+  revealed: string[];
+  /** Belohnung bereits ausgegeben. */
+  rewarded: boolean;
+}
+
 export interface Session {
   schemaVersion: number;
   id: string;
@@ -165,6 +186,8 @@ export interface Session {
   activeMapId?: string;
   /** Aufgedeckte Orte je Karte. */
   revealed: Record<string, string[]>;
+  activeStageId?: string;
+  quests: Record<string, QuestProgress>;
   /** Aktuelle Werte der Zähler/Uhren. */
   trackers: Record<string, number>;
   events: LiveEvent[];

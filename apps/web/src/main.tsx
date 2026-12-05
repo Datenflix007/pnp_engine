@@ -7,6 +7,14 @@ import '@fontsource/grenze-gotisch/latin-700.css';
 import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-700.css';
+import '@fontsource/unifrakturmaguntia/latin-400.css';
+import '@fontsource/uncial-antiqua/latin-400.css';
+import '@fontsource/cinzel/latin-400.css';
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/macondo/latin-400.css';
+import '@fontsource/eb-garamond/latin-400.css';
+import '@fontsource/eb-garamond/latin-400-italic.css';
+import '@fontsource/eb-garamond/latin-700.css';
 import './styles.css';
 
 const root = document.getElementById('root');

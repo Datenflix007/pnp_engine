@@ -15,7 +15,11 @@ const MODE_ICONS: Record<PresentationMode, string> = {
   event: '⚡',
   party: '🛡️',
   black: '⬛',
+  stage: '📜',
+  quests: '⚜️',
 };
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
 export function SessionPanel({ session, connection, act }: LiveProps) {
   const [message, setMessage] = useState(session.presentation.message ?? '');
@@ -62,6 +66,41 @@ export function SessionPanel({ session, connection, act }: LiveProps) {
         </section>
       ) : null}
 
+      {session.world.stages.length > 0 ? (
+        <section className="card compact">
+          <h2>{session.world.theme.stageLabel}</h2>
+          <div className="stage-control">
+            {session.world.stages.map((stage, index) => (
+              <button
+                type="button"
+                key={stage.id}
+                className={session.activeStageId === stage.id ? 'chip active' : 'chip'}
+                title={stage.gmNotes || stage.intro}
+                onClick={() => {
+                  if (
+                    session.activeStageId &&
+                    session.activeStageId !== stage.id &&
+                    !window.confirm(
+                      `${session.world.theme.stageLabel} „${stage.title}“ starten? Karte und Leinwand wechseln.`,
+                    )
+                  )
+                    return;
+                  void act({ type: 'STAGE_START', stageId: stage.id }, `${stage.title} begonnen`);
+                }}
+              >
+                {ROMAN[index] ?? index + 1}. {stage.title}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const active = session.world.stages.find((stage) => stage.id === session.activeStageId);
+            return active?.gmNotes ? (
+              <p className="hint-box small stage-notes">{active.gmNotes}</p>
+            ) : null;
+          })()}
+        </section>
+      ) : null}
+
       <section className="card compact">
         <h2>Leinwand</h2>
         <div className="mode-grid">
@@ -70,7 +109,11 @@ export function SessionPanel({ session, connection, act }: LiveProps) {
               type="button"
               key={mode}
               className={presentation.mode === mode ? 'mode active' : 'mode'}
-              disabled={mode === 'handout' && session.world.handouts.length === 0}
+              disabled={
+                (mode === 'handout' && session.world.handouts.length === 0) ||
+                (mode === 'stage' && !session.activeStageId) ||
+                (mode === 'quests' && session.world.quests.length === 0)
+              }
               onClick={() =>
                 void act({
                   type: 'PRESENTATION_SET',

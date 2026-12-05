@@ -53,7 +53,22 @@ importers:
       '@fontsource/alegreya':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/cinzel':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/eb-garamond':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@fontsource/grenze-gotisch':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/macondo':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/uncial-antiqua':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/unifrakturmaguntia':
         specifier: ^5.3.0
         version: 5.3.0
       '@pnp-engine/shared':
@@ -295,10 +310,40 @@ packages:
         integrity: sha512-YCsp9dHYfMNdggXxinMMS0nkGlZkzs2MvPL7qPVjSO4DM1uJ29hmKEdTC/fBP+2K4Aa+4Z44JuOQz05eDcvNJA==,
       }
 
+  '@fontsource/cinzel@5.3.0':
+    resolution:
+      {
+        integrity: sha512-KEOYTsrRppW0uRIPWBDPrQgunCS6f8u4nzZxYRBfo9SCknKojLYjK7B0ZoVmJhyVLefz271ZQRF9EOpHZlfhRw==,
+      }
+
+  '@fontsource/eb-garamond@5.3.0':
+    resolution:
+      {
+        integrity: sha512-VplwHpB8FLuzl+4G5LDci1b3Z4SghiuXH8XEgaxjnOb5aue5mEt1njmDKeO6iyLeGa73LffU7PC7hzncLRx0ZA==,
+      }
+
   '@fontsource/grenze-gotisch@5.3.0':
     resolution:
       {
         integrity: sha512-hIgb3TJWnwjiaf8FWMYfPe5PvHHnSv+VYUJI40Fj0KhjWhBhBl4LTsGrkr4MSjo6mG+znR2tBz5L++4wkEgI1A==,
+      }
+
+  '@fontsource/macondo@5.3.0':
+    resolution:
+      {
+        integrity: sha512-ZrVbY9F0Z/OSSc1BEvNJ8wizmRBPvlsu2jF7e6G1SgOaDn/QeQkoLP2++UJ5YZWBPVTgrwcpE278p37Ns76Jsw==,
+      }
+
+  '@fontsource/uncial-antiqua@5.3.0':
+    resolution:
+      {
+        integrity: sha512-HA/cOSbmAt+RQniolOzckWYOzVUBg3YgczkVD01rRO61ErT9PYN3frgqvH7JqN5/7wg+W05EYY/7MbPdtgT0gw==,
+      }
+
+  '@fontsource/unifrakturmaguntia@5.3.0':
+    resolution:
+      {
+        integrity: sha512-z8NGOUeAu0T534Z8tEyuNbuUZsUiRoQKzg3gRB5sb2o2DipxEqmYQqHdlwxsbN0gpwhgcClKrCuB/AhVeY2UOQ==,
       }
 
   '@humanfs/core@0.19.2':
@@ -2434,7 +2479,17 @@ snapshots:
 
   '@fontsource/alegreya@5.3.0': {}
 
+  '@fontsource/cinzel@5.3.0': {}
+
+  '@fontsource/eb-garamond@5.3.0': {}
+
   '@fontsource/grenze-gotisch@5.3.0': {}
+
+  '@fontsource/macondo@5.3.0': {}
+
+  '@fontsource/uncial-antiqua@5.3.0': {}
+
+  '@fontsource/unifrakturmaguntia@5.3.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

@@ -3,6 +3,10 @@ import {
   ITEM_CATEGORIES,
   ITEM_RARITIES,
   RELATION_KINDS,
+  THEME_BODY_FONTS,
+  THEME_DISPLAY_FONTS,
+  THEME_PALETTES,
+  THEME_SCREEN_BACKGROUNDS,
   WORLD_SCHEMA_VERSION,
   type AttributeDef,
   type CharacterTemplate,
@@ -16,6 +20,10 @@ import {
   type ItemStack,
   type MapLocation,
   type NpcDef,
+  type Quest,
+  type QuestObjective,
+  type Stage,
+  type WorldTheme,
   type Relation,
   type TrackerDef,
   type World,
@@ -119,6 +127,53 @@ export function createNpc(partial: Partial<NpcDef> = {}): NpcDef {
     ...(partial.locationId === undefined ? {} : { locationId: partial.locationId }),
     hiddenAtStart: partial.hiddenAtStart ?? false,
     autoReply: partial.autoReply ?? false,
+    gmNotes: partial.gmNotes ?? '',
+  };
+}
+
+export const DEFAULT_THEME: WorldTheme = {
+  displayFont: 'grenze',
+  bodyFont: 'alegreya',
+  palette: 'fresko',
+  accentColor: '',
+  primaryColor: '',
+  screenBackground: 'gewoelbe',
+  baseFontSize: 17,
+  stageLabel: 'Kapitel',
+};
+
+export function createObjective(partial: Partial<QuestObjective> = {}): QuestObjective {
+  return {
+    id: partial.id ?? createId('obj'),
+    text: partial.text ?? 'Neues Ziel',
+    hidden: partial.hidden ?? false,
+    optional: partial.optional ?? false,
+  };
+}
+
+export function createQuest(partial: Partial<Quest> = {}): Quest {
+  return {
+    id: partial.id ?? createId('quest'),
+    title: partial.title ?? 'Neue Quest',
+    description: partial.description ?? '',
+    main: partial.main ?? false,
+    ...(partial.giverNpcId === undefined ? {} : { giverNpcId: partial.giverNpcId }),
+    objectives: partial.objectives ?? [createObjective()],
+    rewardItems: partial.rewardItems ?? [],
+    rewardGold: partial.rewardGold ?? 0,
+    rewardText: partial.rewardText ?? '',
+    gmNotes: partial.gmNotes ?? '',
+  };
+}
+
+export function createStage(partial: Partial<Stage> = {}): Stage {
+  return {
+    id: partial.id ?? createId('stage'),
+    title: partial.title ?? 'Neues Kapitel',
+    intro: partial.intro ?? '',
+    ...(partial.mapId === undefined ? {} : { mapId: partial.mapId }),
+    questIds: partial.questIds ?? [],
+    ...(partial.handoutId === undefined ? {} : { handoutId: partial.handoutId }),
     gmNotes: partial.gmNotes ?? '',
   };
 }
@@ -241,6 +296,9 @@ export function createEmptyWorld(name = 'Neue Kampagne'): World {
     maps: [],
     handouts: [],
     eventTemplates: [],
+    quests: [],
+    stages: [],
+    theme: { ...DEFAULT_THEME },
     relations: [],
     graphNodes: [],
     graphLayout: {},
@@ -528,6 +586,74 @@ export function normalizeWorld(input: unknown): World {
         spec: normalizeEventSpec(template.spec),
       }),
     );
+
+  result.quests = arr(input.quests)
+    .filter(isObject)
+    .map((quest) => {
+      const giverNpcId = optStr(quest.giverNpcId);
+      return createQuest({
+        id: str(quest.id) || createId('quest'),
+        title: str(quest.title, 'Quest'),
+        description: str(quest.description),
+        main: bool(quest.main, false),
+        ...(giverNpcId === undefined ? {} : { giverNpcId }),
+        objectives: arr(quest.objectives)
+          .filter(isObject)
+          .map((objective) =>
+            createObjective({
+              id: str(objective.id) || createId('obj'),
+              text: str(objective.text, 'Ziel'),
+              hidden: bool(objective.hidden, false),
+              optional: bool(objective.optional, false),
+            }),
+          ),
+        rewardItems: normalizeStacks(quest.rewardItems),
+        rewardGold: Math.max(0, num(quest.rewardGold, 0)),
+        rewardText: str(quest.rewardText),
+        gmNotes: str(quest.gmNotes),
+      });
+    });
+
+  result.stages = arr(input.stages)
+    .filter(isObject)
+    .map((stage) => {
+      const mapId = optStr(stage.mapId);
+      const handoutId = optStr(stage.handoutId);
+      return createStage({
+        id: str(stage.id) || createId('stage'),
+        title: str(stage.title, 'Kapitel'),
+        intro: str(stage.intro),
+        ...(mapId === undefined ? {} : { mapId }),
+        questIds: arr(stage.questIds)
+          .map((id) => str(id))
+          .filter(Boolean),
+        ...(handoutId === undefined ? {} : { handoutId }),
+        gmNotes: str(stage.gmNotes),
+      });
+    });
+
+  const theme = isObject(input.theme) ? input.theme : {};
+  const screenImageUrl = optStr(theme.screenImageUrl);
+  const color = (value: unknown) =>
+    typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : '';
+  result.theme = {
+    displayFont: pick(theme.displayFont, THEME_DISPLAY_FONTS, DEFAULT_THEME.displayFont),
+    bodyFont: pick(theme.bodyFont, THEME_BODY_FONTS, DEFAULT_THEME.bodyFont),
+    palette: pick(theme.palette, THEME_PALETTES, DEFAULT_THEME.palette),
+    accentColor: color(theme.accentColor),
+    primaryColor: color(theme.primaryColor),
+    screenBackground: pick(
+      theme.screenBackground,
+      THEME_SCREEN_BACKGROUNDS,
+      DEFAULT_THEME.screenBackground,
+    ),
+    ...(screenImageUrl === undefined ? {} : { screenImageUrl }),
+    baseFontSize: Math.min(
+      22,
+      Math.max(14, Math.round(num(theme.baseFontSize, DEFAULT_THEME.baseFontSize))),
+    ),
+    stageLabel: str(theme.stageLabel, DEFAULT_THEME.stageLabel) || DEFAULT_THEME.stageLabel,
+  };
 
   result.graphNodes = arr(input.graphNodes)
     .filter(isObject)

@@ -293,6 +293,108 @@ export interface GraphNode {
   description: string;
 }
 
+export interface QuestObjective {
+  id: string;
+  text: string;
+  /** Erst sichtbar, wenn die Spielleitung es aufdeckt. */
+  hidden: boolean;
+  /** Optionales Ziel (Nebenziel). */
+  optional: boolean;
+}
+
+export interface Quest {
+  id: string;
+  title: string;
+  /** Was die Spieler im Questbuch lesen. */
+  description: string;
+  /** Hauptquest oder Nebenquest. */
+  main: boolean;
+  /** NPC, der die Quest vergibt (NPC-ID). */
+  giverNpcId?: string;
+  objectives: QuestObjective[];
+  rewardItems: ItemStack[];
+  rewardGold: number;
+  rewardText: string;
+  gmNotes: string;
+}
+
+/** Kapitel/Akt: bündelt Karte, Quests und Einstieg. */
+export interface Stage {
+  id: string;
+  title: string;
+  /** Einleitungstext für Leinwand und Spieler. */
+  intro: string;
+  /** Beim Start aktive Karte. */
+  mapId?: string;
+  /** Beim Start freigeschaltete Quests. */
+  questIds: string[];
+  /** Beim Start gezeigtes Handout (optional, sonst Titelkarte). */
+  handoutId?: string;
+  gmNotes: string;
+}
+
+export const THEME_DISPLAY_FONTS = [
+  'grenze',
+  'unifraktur',
+  'uncial',
+  'cinzel',
+  'macondo',
+  'garamond',
+  'system',
+] as const;
+export type ThemeDisplayFont = (typeof THEME_DISPLAY_FONTS)[number];
+export const THEME_BODY_FONTS = ['alegreya', 'garamond', 'system'] as const;
+export type ThemeBodyFont = (typeof THEME_BODY_FONTS)[number];
+export const THEME_PALETTES = ['fresko', 'pergament', 'nacht', 'wald', 'eis', 'glut'] as const;
+export type ThemePalette = (typeof THEME_PALETTES)[number];
+export const THEME_SCREEN_BACKGROUNDS = ['gewoelbe', 'nacht', 'pergament', 'bild'] as const;
+export type ThemeScreenBackground = (typeof THEME_SCREEN_BACKGROUNDS)[number];
+
+export const THEME_DISPLAY_FONT_LABELS: Record<ThemeDisplayFont, string> = {
+  grenze: 'Grenze Gotisch (gut lesbare Fraktur)',
+  unifraktur: 'Unifraktur Maguntia (klassische Fraktur)',
+  uncial: 'Uncial Antiqua (Unziale, keltisch)',
+  cinzel: 'Cinzel (römische Kapitalis)',
+  macondo: 'Macondo (verspielt, Fantasy)',
+  garamond: 'EB Garamond (Buchdruck)',
+  system: 'Systemschrift (schlicht)',
+};
+export const THEME_BODY_FONT_LABELS: Record<ThemeBodyFont, string> = {
+  alegreya: 'Alegreya (kalligrafisch)',
+  garamond: 'EB Garamond (Buchdruck)',
+  system: 'Systemschrift (schlicht)',
+};
+export const THEME_PALETTE_LABELS: Record<ThemePalette, string> = {
+  fresko: 'Fresko (Kalkputz, Lapis, Zinnober)',
+  pergament: 'Pergament (hell, Sepia)',
+  nacht: 'Nacht (dunkel, Gold)',
+  wald: 'Wald (Moos, Bernstein)',
+  eis: 'Eis (kühles Grau, Silber)',
+  glut: 'Glut (Ruß, Glutrot)',
+};
+export const THEME_SCREEN_BACKGROUND_LABELS: Record<ThemeScreenBackground, string> = {
+  gewoelbe: 'Sternengewölbe',
+  nacht: 'Dunkel, schlicht',
+  pergament: 'Pergament',
+  bild: 'Eigenes Bild',
+};
+
+/** Darstellung einer Welt – gilt für Spielleitung, Spieler und Leinwand. */
+export interface WorldTheme {
+  displayFont: ThemeDisplayFont;
+  bodyFont: ThemeBodyFont;
+  palette: ThemePalette;
+  /** Eigene Farben überschreiben die Palette (leer = Palette). */
+  accentColor: string;
+  primaryColor: string;
+  screenBackground: ThemeScreenBackground;
+  screenImageUrl?: string;
+  /** Grundschriftgröße in Pixeln (14–22). */
+  baseFontSize: number;
+  /** Bezeichnungen, z. B. „Kapitel“ oder „Akt“. */
+  stageLabel: string;
+}
+
 export interface World {
   schemaVersion: number;
   id: string;
@@ -313,6 +415,9 @@ export interface World {
   maps: GameMap[];
   handouts: Handout[];
   eventTemplates: EventTemplate[];
+  quests: Quest[];
+  stages: Stage[];
+  theme: WorldTheme;
   relations: Relation[];
   graphNodes: GraphNode[];
   /** Gespeicherte Positionen im Beziehungsnetz (0–1000 × 0–700). */

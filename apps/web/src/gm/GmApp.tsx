@@ -1,10 +1,11 @@
-import type { AnyView, GmView } from '@pnp-engine/shared';
+import type { AnyView, GmView, WorldTheme } from '@pnp-engine/shared';
 import { useMemo, useState } from 'react';
 import { Initial } from '../components/Glyph';
 import { Tabs } from '../components/ui';
 import { IS_PAGES_BUILD } from '../lib/env';
 import { navigate } from '../lib/hooks';
 import { useGameConnection } from '../lib/socket';
+import { ThemePreviewContext, useWorldTheme } from '../lib/theme';
 import { BrowserWorldRepository, ServerWorldRepository, type WorldRepository } from '../lib/worlds';
 import { LiveView } from './LiveView';
 import { SettingsView } from './SettingsView';
@@ -19,18 +20,22 @@ export function GmApp() {
 
 function OfflineGm() {
   const repository = useMemo(() => new BrowserWorldRepository(), []);
+  const [preview, setPreview] = useState<WorldTheme>();
+  useWorldTheme(preview);
   return (
-    <div className="gm-shell">
-      <header className="gm-topbar">
-        <button type="button" className="brand" onClick={() => navigate('/')}>
-          <Initial letter="P" size={30} /> PNP Engine
-        </button>
-        <span className="pill">Offline-Vorbereitung · gespeichert in diesem Browser</span>
-      </header>
-      <div className="gm-content">
-        <WorldWorkshop repository={repository} />
+    <ThemePreviewContext.Provider value={setPreview}>
+      <div className="gm-shell">
+        <header className="gm-topbar">
+          <button type="button" className="brand" onClick={() => navigate('/')}>
+            <Initial letter="P" size={30} /> PNP Engine
+          </button>
+          <span className="pill">Offline-Vorbereitung · gespeichert in diesem Browser</span>
+        </header>
+        <div className="gm-content">
+          <WorldWorkshop repository={repository} />
+        </div>
       </div>
-    </div>
+    </ThemePreviewContext.Provider>
   );
 }
 
@@ -39,6 +44,7 @@ function ServerGm() {
   const [draft, setDraft] = useState('');
   const connection = useGameConnection<AnyView>(pin ? { role: 'gm', pin } : undefined);
   const [tab, setTab] = useState<'live' | 'prep' | 'settings'>('live');
+  const [preview, setPreview] = useState<WorldTheme>();
   const repository: WorldRepository = useMemo(
     () =>
       new ServerWorldRepository(
@@ -93,65 +99,73 @@ function ServerGm() {
   const session = view?.session ?? null;
 
   return (
-    <div className="gm-shell">
-      <header className="gm-topbar">
-        <button type="button" className="brand" onClick={() => navigate('/')}>
-          <Initial letter="P" size={30} /> PNP Engine
-        </button>
-        <Tabs
-          tabs={[
-            { id: 'live', label: session ? `▶ Live: ${session.world.name}` : 'Live-Runde' },
-            { id: 'prep', label: 'Vorbereitung' },
-            { id: 'settings', label: 'Einstellungen' },
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
-        <span className={`pill status-${connection.status}`}>
-          {connection.status === 'online'
-            ? '● verbunden'
-            : connection.status === 'connecting'
-              ? '… verbinde'
-              : '○ getrennt'}
-        </span>
-        <button
-          type="button"
-          className="ghost small"
-          onClick={() => {
-            sessionStorage.removeItem(PIN_KEY);
-            setPin('');
-          }}
-        >
-          Abmelden
-        </button>
-      </header>
-      <div className="gm-content">
-        {tab === 'live' ? (
-          session ? (
-            <LiveView session={session} connection={connection} />
-          ) : (
-            <div className="card center-card">
-              <h2>Keine Runde aktiv</h2>
-              <p className="muted">
-                Wähle unter „Vorbereitung“ eine Welt und starte damit eine Runde.
-              </p>
-              <button type="button" onClick={() => setTab('prep')}>
-                Zur Vorbereitung
-              </button>
-            </div>
-          )
-        ) : null}
-        {tab === 'prep' ? (
-          <WorldWorkshop
-            repository={repository}
-            worlds={connection.meta?.worlds}
-            activeWorldId={session?.world.id}
-            socket={connection.socket}
-            onStarted={() => setTab('live')}
+    <ThemePreviewContext.Provider value={setPreview}>
+      <GmTheme theme={preview ?? session?.world.theme} />
+      <div className="gm-shell">
+        <header className="gm-topbar">
+          <button type="button" className="brand" onClick={() => navigate('/')}>
+            <Initial letter="P" size={30} /> PNP Engine
+          </button>
+          <Tabs
+            tabs={[
+              { id: 'live', label: session ? `▶ Live: ${session.world.name}` : 'Live-Runde' },
+              { id: 'prep', label: 'Vorbereitung' },
+              { id: 'settings', label: 'Einstellungen' },
+            ]}
+            active={tab}
+            onChange={setTab}
           />
-        ) : null}
-        {tab === 'settings' ? <SettingsView connection={connection} /> : null}
+          <span className={`pill status-${connection.status}`}>
+            {connection.status === 'online'
+              ? '● verbunden'
+              : connection.status === 'connecting'
+                ? '… verbinde'
+                : '○ getrennt'}
+          </span>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => {
+              sessionStorage.removeItem(PIN_KEY);
+              setPin('');
+            }}
+          >
+            Abmelden
+          </button>
+        </header>
+        <div className="gm-content">
+          {tab === 'live' ? (
+            session ? (
+              <LiveView session={session} connection={connection} />
+            ) : (
+              <div className="card center-card">
+                <h2>Keine Runde aktiv</h2>
+                <p className="muted">
+                  Wähle unter „Vorbereitung“ eine Welt und starte damit eine Runde.
+                </p>
+                <button type="button" onClick={() => setTab('prep')}>
+                  Zur Vorbereitung
+                </button>
+              </div>
+            )
+          ) : null}
+          {tab === 'prep' ? (
+            <WorldWorkshop
+              repository={repository}
+              worlds={connection.meta?.worlds}
+              activeWorldId={session?.world.id}
+              socket={connection.socket}
+              onStarted={() => setTab('live')}
+            />
+          ) : null}
+          {tab === 'settings' ? <SettingsView connection={connection} /> : null}
+        </div>
       </div>
-    </div>
+    </ThemePreviewContext.Provider>
   );
+}
+
+function GmTheme({ theme }: { theme: WorldTheme | undefined }) {
+  useWorldTheme(theme);
+  return null;
 }

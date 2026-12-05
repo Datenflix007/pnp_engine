@@ -15,6 +15,8 @@ const PATHS: Record<string, string> = {
     'M4 20 V10 C4 6 8 3 12 3 C16 3 20 6 20 10 V20 Z M8 20 V12 C8 9.5 10 8 12 8 C14 8 16 9.5 16 12 V20',
   // Schriftrolle/Feder
   quill: 'M19 4 C13 5 8 10 6 18 L5 20 M19 4 C18 9 14 13 9 15 M10 11 L14 12',
+  // Buch mit Lesezeichen
+  book: 'M5 4 H17 C18 4 19 5 19 6 V20 H7 C6 20 5 19 5 18 Z M5 18 C5 17 6 16 7 16 H19 M14 4 V10 L15.5 8.8 L17 10 V4',
   // Figur
   figure: 'M12 4 a2.5 2.5 0 1 0 0.01 0 M8 21 L9.5 12 H14.5 L16 21 M7 12 H17',
 };

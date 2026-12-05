@@ -4,21 +4,23 @@ import { Glyph } from '../components/Glyph';
 import { Tabs, useAction, useToast } from '../components/ui';
 import { navigate, useLocalStorage } from '../lib/hooks';
 import { request, useGameConnection } from '../lib/socket';
+import { useWorldTheme } from '../lib/theme';
 import { useRemaining } from '../lib/deadline';
 import { formatSeconds } from '../lib/hooks';
 import { EventOverlay } from './EventOverlay';
 import { JoinScreen } from './JoinScreen';
-import { CharacterTab, ChatTab, DiceTab, InventoryTab, MapTab } from './tabs';
+import { CharacterTab, ChatTab, DiceTab, InventoryTab, MapTab, QuestTab } from './tabs';
 
 const TOKEN_KEY = 'pnp-engine:player-token';
 
-export type PlayerTab = 'hero' | 'inventory' | 'map' | 'chat' | 'dice';
+export type PlayerTab = 'hero' | 'inventory' | 'quests' | 'map' | 'chat' | 'dice';
 
 export function PlayerApp() {
   const [token, setToken] = useLocalStorage(TOKEN_KEY, '');
   const auth = useMemo(() => ({ role: 'player' as const, ...(token ? { token } : {}) }), [token]);
   const connection = useGameConnection<AnyView>(auth);
   const view = connection.view;
+  useWorldTheme(view && 'theme' in view ? view.theme : undefined);
 
   // Token passt nicht mehr (neue Runde, entfernt) → vergessen.
   useEffect(() => {
@@ -181,6 +183,7 @@ function PlayerGame({
       <div className="player-content">
         {tab === 'hero' ? <CharacterTab view={view} act={act} onLeave={onLeave} /> : null}
         {tab === 'inventory' ? <InventoryTab view={view} act={act} /> : null}
+        {tab === 'quests' ? <QuestTab view={view} /> : null}
         {tab === 'map' ? <MapTab view={view} act={act} /> : null}
         {tab === 'chat' ? <ChatTab view={view} act={act} /> : null}
         {tab === 'dice' ? <DiceTab view={view} act={act} /> : null}
@@ -208,6 +211,20 @@ function PlayerGame({
               ),
               badge: view.character.inventory.length,
             },
+            ...(view.quests.length > 0 || view.stage
+              ? [
+                  {
+                    id: 'quests' as const,
+                    label: (
+                      <>
+                        <Glyph name="book" />
+                        Quests
+                      </>
+                    ),
+                    badge: view.quests.filter((quest) => quest.status === 'active').length,
+                  },
+                ]
+              : []),
             {
               id: 'map',
               label: (

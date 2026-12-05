@@ -87,6 +87,7 @@ export class Storage {
       session.world = normalizeWorld(session.world);
       session.npcs ??= {};
       session.trackers ??= {};
+      session.quests ??= {};
       for (const player of Object.values(session.players)) player.connected = false;
       return session;
     } catch (error) {

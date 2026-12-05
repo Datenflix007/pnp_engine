@@ -623,3 +623,57 @@ export function DiceTab({ view, act }: TabProps) {
     </div>
   );
 }
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+export function QuestTab({ view }: { view: PlayerView }) {
+  const active = view.quests.filter((quest) => quest.status === 'active');
+  const finished = view.quests.filter((quest) => quest.status !== 'active');
+  return (
+    <div className="stack">
+      {view.stage ? (
+        <section className="card stage-card">
+          <p className="quest-meta">
+            {view.stage.label} {ROMAN[view.stage.number - 1] ?? view.stage.number}
+          </p>
+          <h2>{view.stage.title}</h2>
+          {view.stage.intro ? <p className="pre-line">{view.stage.intro}</p> : null}
+        </section>
+      ) : null}
+      <section className="card">
+        <h2>Questbuch</h2>
+        {active.length === 0 ? <Empty>Gerade kein offener Auftrag.</Empty> : null}
+        <div className="quest-list">
+          {[...active, ...finished].map((quest) => (
+            <article
+              key={quest.id}
+              className={`quest-card ${quest.status}${quest.main ? ' main' : ''}`}
+            >
+              <h3>
+                {quest.main ? '⚜' : '✦'} {quest.title}
+                {quest.status === 'completed' ? ' ✓' : quest.status === 'failed' ? ' ✗' : ''}
+              </h3>
+              {quest.giver ? (
+                <p className="quest-meta">
+                  Auftrag von {quest.giver.portrait} {quest.giver.name}
+                </p>
+              ) : null}
+              {quest.description ? <p>{quest.description}</p> : null}
+              <ul>
+                {quest.objectives.map((objective) => (
+                  <li key={objective.id} className={objective.done ? 'done' : ''}>
+                    {objective.done ? '☑' : '☐'} {objective.text}
+                    {objective.optional ? <em className="muted"> (optional)</em> : null}
+                  </li>
+                ))}
+              </ul>
+              {quest.rewardText ? (
+                <p className="quest-meta">Belohnung: {quest.rewardText}</p>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

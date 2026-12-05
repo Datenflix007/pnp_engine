@@ -8,6 +8,7 @@ import { HeroesPanel } from './live/HeroesPanel';
 import { MapPanel } from './live/MapPanel';
 import { NetworkPanel } from './live/NetworkPanel';
 import { NpcPanel } from './live/NpcPanel';
+import { QuestsPanel } from './live/QuestsPanel';
 import { SessionPanel } from './live/SessionPanel';
 
 export interface LiveProps {
@@ -17,7 +18,7 @@ export interface LiveProps {
   act: (command: Command, success?: string) => Promise<boolean>;
 }
 
-type SideTab = 'heroes' | 'npcs' | 'events' | 'chat';
+type SideTab = 'heroes' | 'npcs' | 'quests' | 'events' | 'chat';
 
 export function LiveView({ session, connection }: Omit<LiveProps, 'act'>) {
   const run = useAction();
@@ -51,6 +52,13 @@ export function LiveView({ session, connection }: Omit<LiveProps, 'act'>) {
           tabs={[
             { id: 'heroes', label: 'Helden', badge: Object.values(session.players).length },
             { id: 'npcs', label: 'NPCs', badge: Object.keys(session.npcs).length },
+            {
+              id: 'quests',
+              label: 'Quests',
+              badge: Object.values(session.quests).filter(
+                (progress) => progress.status === 'active',
+              ).length,
+            },
             { id: 'events', label: 'Ereignisse', badge: openEvents },
             { id: 'chat', label: 'Chat', badge: unread > 0 ? '•' : 0 },
           ]}
@@ -59,6 +67,7 @@ export function LiveView({ session, connection }: Omit<LiveProps, 'act'>) {
         />
         {tab === 'heroes' ? <HeroesPanel {...props} /> : null}
         {tab === 'npcs' ? <NpcPanel {...props} /> : null}
+        {tab === 'quests' ? <QuestsPanel {...props} /> : null}
         {tab === 'events' ? <EventsPanel {...props} /> : null}
         {tab === 'chat' ? <ChatPanel {...props} /> : null}
       </div>

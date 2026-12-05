@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Tabs, useAction, useToast } from '../components/ui';
 import { downloadJson, safeFileName } from '../lib/files';
 import { request, type GameSocket } from '../lib/socket';
+import { useThemePreview } from '../lib/theme';
 import type { WorldRepository } from '../lib/worlds';
 import { CharacterTemplateEditor } from './editors/CharacterTemplateEditor';
 import { EventTemplateEditor } from './editors/EventTemplateEditor';
@@ -11,10 +12,23 @@ import { HandoutEditor } from './editors/HandoutEditor';
 import { ItemEditor } from './editors/ItemEditor';
 import { MapEditor } from './editors/MapEditor';
 import { NpcEditor } from './editors/NpcEditor';
+import { QuestEditor } from './editors/QuestEditor';
 import { RelationEditor } from './editors/RelationEditor';
+import { StageEditor } from './editors/StageEditor';
+import { ThemeEditor } from './editors/ThemeEditor';
 
 type TabId =
-  'general' | 'items' | 'characters' | 'npcs' | 'maps' | 'relations' | 'handouts' | 'events';
+  | 'general'
+  | 'items'
+  | 'characters'
+  | 'npcs'
+  | 'maps'
+  | 'relations'
+  | 'stages'
+  | 'quests'
+  | 'handouts'
+  | 'events'
+  | 'theme';
 
 export interface EditorProps {
   world: World;
@@ -38,6 +52,7 @@ export function WorldEditor({
   const [tab, setTab] = useState<TabId>('general');
   const [saveState, setSaveState] = useState<'saved' | 'dirty' | 'saving' | 'error'>('saved');
   const latest = useRef(world);
+  useThemePreview(world.theme);
   const run = useAction();
   const toast = useToast();
 
@@ -83,8 +98,11 @@ export function WorldEditor({
     { id: 'npcs', label: 'NPCs', badge: world.npcs.length },
     { id: 'maps', label: 'Karten & Orte', badge: world.maps.length },
     { id: 'relations', label: 'Beziehungen', badge: world.relations.length },
+    { id: 'stages', label: `${world.theme.stageLabel}`, badge: world.stages.length },
+    { id: 'quests', label: 'Quests', badge: world.quests.length },
     { id: 'handouts', label: 'Handouts', badge: world.handouts.length },
     { id: 'events', label: 'Ereignisse', badge: world.eventTemplates.length },
+    { id: 'theme', label: 'Darstellung' },
   ];
 
   return (
@@ -147,6 +165,9 @@ export function WorldEditor({
         {tab === 'npcs' ? <NpcEditor {...props} /> : null}
         {tab === 'maps' ? <MapEditor {...props} /> : null}
         {tab === 'relations' ? <RelationEditor {...props} /> : null}
+        {tab === 'stages' ? <StageEditor {...props} /> : null}
+        {tab === 'quests' ? <QuestEditor {...props} /> : null}
+        {tab === 'theme' ? <ThemeEditor {...props} /> : null}
         {tab === 'handouts' ? <HandoutEditor {...props} /> : null}
         {tab === 'events' ? <EventTemplateEditor {...props} /> : null}
       </div>

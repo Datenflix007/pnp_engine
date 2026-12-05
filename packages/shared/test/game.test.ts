@@ -3,7 +3,10 @@ import {
   applyCommand,
   buildNpcPrompt,
   createDemoWorld,
+  createObjective,
+  createQuest,
   createSession,
+  createStage,
   graphEntities,
   layoutGraph,
   normalizeWorld,
@@ -446,5 +449,110 @@ describe('Beziehungsnetz', () => {
     const distance = (p: string, q: string) =>
       Math.hypot(layout[p]!.x - layout[q]!.x, layout[p]!.y - layout[q]!.y);
     expect(distance('a', 'b')).toBeLessThan(distance('c', 'd') * 1.5);
+  });
+});
+
+describe('Kapitel und Quests', () => {
+  function questWorld() {
+    const world = createDemoWorld();
+    world.quests = [
+      createQuest({
+        id: 'q1',
+        title: 'Die Kinder finden',
+        main: true,
+        objectives: [
+          createObjective({ id: 'o1', text: 'Spur aufnehmen' }),
+          createObjective({ id: 'o2', text: 'Geheimer Gang', hidden: true }),
+        ],
+        rewardItems: [{ itemId: 'heiltrank', quantity: 1 }],
+        rewardGold: 10,
+      }),
+      createQuest({ id: 'q2', title: 'Nebenquest' }),
+    ];
+    world.stages = [
+      createStage({
+        id: 's1',
+        title: 'Ankunft',
+        intro: 'Nebel …',
+        questIds: ['q1'],
+        mapId: 'map_keller',
+      }),
+    ];
+    return world;
+  }
+
+  it('Kapitel starten schaltet Quests frei, wechselt Karte und zeigt Titelkarte', () => {
+    let session = createSession(questWorld(), { now: 0, createId: (p) => `${p}_${Math.random()}` });
+    session = run(
+      session,
+      { role: 'system' },
+      {
+        type: 'PLAYER_JOIN',
+        playerId: 'p1',
+        token: 't',
+        name: 'A',
+        characterId: Object.keys(session.characters)[0]!,
+      },
+    );
+    expect(projectForPlayer(session, 'p1')!.quests).toHaveLength(0);
+    session = run(session, { role: 'gm' }, { type: 'STAGE_START', stageId: 's1' });
+    expect(session.activeMapId).toBe('map_keller');
+    expect(session.presentation.mode).toBe('stage');
+    const view = projectForPlayer(session, 'p1')!;
+    expect(view.stage).toMatchObject({ title: 'Ankunft', number: 1, label: 'Kapitel' });
+    expect(view.quests.map((quest) => quest.id)).toEqual(['q1']);
+    // Verborgenes Ziel bleibt verborgen, bis es aufgedeckt oder erledigt wird.
+    expect(view.quests[0]!.objectives.map((objective) => objective.id)).toEqual(['o1']);
+    session = run(
+      session,
+      { role: 'gm' },
+      { type: 'QUEST_OBJECTIVE', questId: 'q1', objectiveId: 'o2', done: true },
+    );
+    expect(
+      projectForPlayer(session, 'p1')!.quests[0]!.objectives.map((objective) => objective.id),
+    ).toEqual(['o1', 'o2']);
+  });
+
+  it('Belohnung geht einmalig an die gewählten Charaktere', () => {
+    let session = createSession(questWorld(), { now: 0, createId: (p) => `${p}_${Math.random()}` });
+    const characterId = Object.keys(session.characters)[0]!;
+    const gold = session.characters[characterId]!.gold;
+    session = run(
+      session,
+      { role: 'gm' },
+      { type: 'QUEST_SET_STATUS', questId: 'q1', status: 'completed' },
+    );
+    session = run(
+      session,
+      { role: 'gm' },
+      { type: 'QUEST_REWARD', questId: 'q1', characterIds: [characterId] },
+    );
+    expect(session.characters[characterId]!.gold).toBe(gold + 10);
+    expect(
+      session.characters[characterId]!.inventory.some((entry) => entry.itemId === 'heiltrank'),
+    ).toBe(true);
+    expect(
+      applyCommand(
+        session,
+        { role: 'gm' },
+        { type: 'QUEST_REWARD', questId: 'q1', characterIds: [characterId] },
+        context(),
+      ).ok,
+    ).toBe(false);
+  });
+
+  it('Theme wird normalisiert und an Spieler projiziert', () => {
+    const world = normalizeWorld({
+      ...createDemoWorld(),
+      theme: { displayFont: 'cinzel', palette: 'nacht', baseFontSize: 99, accentColor: 'rot' },
+    });
+    expect(world.theme).toMatchObject({
+      displayFont: 'cinzel',
+      palette: 'nacht',
+      baseFontSize: 22,
+      accentColor: '',
+    });
+    const session = createSession(world, { now: 0, createId: (p) => `${p}_${Math.random()}` });
+    expect(projectForScreen(session).theme.palette).toBe('nacht');
   });
 });

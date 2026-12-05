@@ -1,4 +1,10 @@
-import type { Character, EventResponse, Presentation, SessionSettings } from './session.js';
+import type {
+  Character,
+  EventResponse,
+  Presentation,
+  QuestStatus,
+  SessionSettings,
+} from './session.js';
 import type { EventSpec, EventTargets, World } from './world.js';
 
 export type Actor =
@@ -46,6 +52,16 @@ export type GmCommand =
   | { type: 'EVENT_DISMISS'; eventId: string }
   | { type: 'WORLD_UPDATE'; world: World }
   | { type: 'TRACKER_SET'; trackerId: string; value: number }
+  | { type: 'STAGE_START'; stageId: string }
+  | { type: 'QUEST_SET_STATUS'; questId: string; status: QuestStatus }
+  | {
+      type: 'QUEST_OBJECTIVE';
+      questId: string;
+      objectiveId: string;
+      done?: boolean;
+      revealed?: boolean;
+    }
+  | { type: 'QUEST_REWARD'; questId: string; characterIds: string[] }
   | { type: 'NPC_UPDATE'; npcId: string; patch: NpcPatch }
   | { type: 'NPC_ADD'; npcDefId: string }
   | { type: 'NPC_SAY'; npcId: string; to: string; text: string };
