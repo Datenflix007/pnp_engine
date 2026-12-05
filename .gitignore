@@ -33,3 +33,6 @@ test-results/
 .env
 .env.*
 !.env.example
+
+# Lokaler pnpm-Shim aus den Quickstart-Skripten.
+.tools/

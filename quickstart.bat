@@ -14,8 +14,23 @@ if errorlevel 1 goto :node_missing
 where corepack >nul 2>nul
 if errorlevel 1 goto :corepack_missing
 
+rem Die Projektskripte rufen intern "pnpm" auf. Ist pnpm nicht im PATH
+rem (Corepack nicht aktiviert, dafuer fehlen oft Adminrechte), legen wir
+rem einen kleinen Shim an, der "corepack pnpm" aufruft.
+where pnpm >nul 2>nul
+if not errorlevel 1 goto :pnpm_ready
+if not exist ".tools" mkdir ".tools"
+> ".tools\pnpm.cmd" echo @corepack pnpm %%*
+set "PATH=%~dp0.tools;%PATH%"
+where pnpm >nul 2>nul
+if errorlevel 1 goto :pnpm_missing
+
+:pnpm_ready
+set "COREPACK_ENABLE_DOWNLOAD_PROMPT=0"
+set "npm_config_update_notifier=false"
+
 echo Pruefe Abhaengigkeiten ...
-call corepack pnpm install --frozen-lockfile
+call pnpm install --frozen-lockfile
 if errorlevel 1 goto :failed
 
 if not defined PNP_ENGINE_HOST set "PNP_ENGINE_HOST=0.0.0.0"
@@ -23,7 +38,7 @@ if not defined PNP_ENGINE_PORT set "PNP_ENGINE_PORT=3000"
 
 echo.
 echo Baue Server und Web-App ...
-call corepack pnpm run build
+call pnpm run build
 if errorlevel 1 goto :failed
 
 echo.
@@ -35,7 +50,7 @@ echo Fragt die Windows-Firewall nach, den Zugriff im PRIVATEN Netzwerk erlauben.
 echo Beenden mit Strg+C.
 echo.
 
-call corepack pnpm --filter @pnp-engine/server run start
+call pnpm --filter @pnp-engine/server run start
 if errorlevel 1 goto :failed
 
 echo.
@@ -49,6 +64,10 @@ goto :failed
 
 :corepack_missing
 echo Corepack wurde nicht gefunden. Installiere eine aktuelle Node.js-Version und starte erneut.
+goto :failed
+
+:pnpm_missing
+echo pnpm konnte nicht bereitgestellt werden. Alternativ einmalig "npm install -g pnpm@10" ausfuehren.
 goto :failed
 
 :failed
