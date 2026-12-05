@@ -1,3 +1,4 @@
+import { createSocket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 
 export interface NetworkAddress {
@@ -46,6 +47,7 @@ const VIRTUAL_INTERFACE_NAME =
  */
 export function detectLocalIpv4(
   interfaces: NetworkInterfaceSnapshot = networkInterfaces(),
+  preferredAddress?: string,
 ): LocalIpv4DetectionResult {
   const candidates: LocalIpv4Address[] = [];
   const rejected: RejectedIpv4Address[] = [];
@@ -63,7 +65,11 @@ export function detectLocalIpv4(
     }
   }
 
-  const sortedCandidates = candidates.toSorted(compareLocalIpv4Addresses);
+  const sortedCandidates = candidates.toSorted(
+    (left, right) =>
+      rank(left, preferredAddress) - rank(right, preferredAddress) ||
+      compareLocalIpv4Addresses(left, right),
+  );
 
   return {
     ...(sortedCandidates[0] === undefined ? {} : { selected: sortedCandidates[0] }),
@@ -135,6 +141,57 @@ function isPrivateIpv4(octets: readonly number[]): boolean {
     (firstOctet === 172 && secondOctet !== undefined && secondOctet >= 16 && secondOctet <= 31) ||
     (firstOctet === 192 && secondOctet === 168)
   );
+}
+
+/**
+ * Reihenfolge: die Adresse der Standardroute zuerst, dann typische Heim-WLANs
+ * (192.168.x), dann 10.x / 172.16–31.x. Bekannte Adressbereiche virtueller
+ * Adapter (VirtualBox 192.168.56.x) und VPN-artige Namen kommen ans Ende.
+ */
+function rank(candidate: LocalIpv4Address, preferredAddress: string | undefined): number {
+  if (preferredAddress !== undefined && candidate.address === preferredAddress) return 0;
+  if (
+    candidate.address.startsWith('192.168.56.') ||
+    /vpn|tap|tun|ppp/i.test(candidate.interfaceName)
+  )
+    return 9;
+  if (/^(wlan|wi-?fi|wireless|en0|wl)/i.test(candidate.interfaceName)) return 1;
+  if (candidate.address.startsWith('192.168.')) return 2;
+  if (candidate.address.startsWith('10.')) return 3;
+  return 4;
+}
+
+/**
+ * Ermittelt die lokale Adresse, über die der Rechner ins Netz geht. Ein
+ * UDP-„connect“ sendet keine Pakete, legt aber die ausgehende Schnittstelle fest.
+ */
+export function detectPrimaryIpv4(timeoutMs = 500): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const socket = createSocket('udp4');
+    const finish = (address: string | undefined) => {
+      clearTimeout(timer);
+      try {
+        socket.close();
+      } catch {
+        // bereits geschlossen
+      }
+      resolve(address);
+    };
+    const timer = setTimeout(() => finish(undefined), timeoutMs);
+    socket.on('error', () => finish(undefined));
+    try {
+      socket.connect(53, '192.0.2.1', () => {
+        try {
+          const address = socket.address().address;
+          finish(address && address !== '0.0.0.0' ? address : undefined);
+        } catch {
+          finish(undefined);
+        }
+      });
+    } catch {
+      finish(undefined);
+    }
+  });
 }
 
 function compareLocalIpv4Addresses(left: LocalIpv4Address, right: LocalIpv4Address): number {

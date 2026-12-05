@@ -1,37 +1,42 @@
-import { createServer } from './app.js';
-import { loadServerConfig } from './config.js';
-import { initializeDatabase } from './database.js';
-import { seedOfficialDemoSession } from './demo-session.js';
-import { detectLocalIpv4 } from './network.js';
-import { consoleRealtimeAuditLogger } from './realtime.js';
-import { SqliteSessionRepository } from './session-repository.js';
-import { SessionStateManager } from './session-state-manager.js';
+import { createApp } from './app.js';
+import { loadServerConfig, webAppAvailable } from './config.js';
 
 const config = loadServerConfig();
-const network = detectLocalIpv4();
-const databaseHandle = initializeDatabase(config);
-const repository = new SqliteSessionRepository(databaseHandle.database);
-seedOfficialDemoSession(repository);
-const sessionStateManager = new SessionStateManager({ repository });
-const server = createServer({
-  sessionRepository: repository,
-  sessionStateManager,
-  auditLogger: consoleRealtimeAuditLogger,
-  ...(config.gameMasterSecret === undefined ? {} : { gameMasterSecret: config.gameMasterSecret }),
-});
-
-server.addHook('onClose', () => {
-  databaseHandle.database.close();
-});
+const { fastify, gameMasterPin, joinUrls } = await createApp({ config });
 
 try {
-  await server.listen({ host: config.host, port: config.port });
+  await fastify.listen({ host: config.host, port: config.port });
 } catch (error) {
-  await server.close();
+  await fastify.close();
   throw error;
 }
 
-const localUrl =
-  network.selected === undefined ? undefined : `http://${network.selected.address}:${config.port}`;
+const urls = joinUrls();
+const line = '─'.repeat(58);
+console.info(`\n${line}`);
+console.info('  PNP ENGINE läuft');
+console.info(line);
+console.info(`  Spielleitung:   ${urls[0]}/#/gm`);
+console.info(`  Spieler (WLAN): ${urls[0]}`);
+console.info(`  Leinwand/TV:    ${urls[0]}/#/screen`);
+if (urls.length > 1) {
+  console.info(`  Weitere Adressen dieses PCs: ${urls.slice(1).join('  ·  ')}`);
+  console.info('  (Falls das Handy nicht verbindet: eine andere Adresse probieren.)');
+}
+console.info(`  Spielleiter-PIN: ${gameMasterPin}`);
+console.info(`  Daten:          ${config.dataDirectory}`);
+if (!webAppAvailable(config)) {
+  console.info('  ⚠ Web-App fehlt – bitte zuerst „pnpm run build“ ausführen.');
+}
+console.info(`${line}`);
+console.info('  Handy kommt nicht rein? Test im Handy-Browser:');
+console.info(`    ${urls[0]}/health  → muss {"status":"ok"} zeigen.`);
+console.info('  Wenn nicht: gleiches WLAN? Gäste-WLAN? Windows-Firewall');
+console.info('  (unter Windows: netzwerk-freigeben.bat ausführen).');
+console.info(`${line}\n  Beenden mit Strg+C\n`);
 
-console.info(`PNP ENGINE server started at ${localUrl ?? `http://localhost:${config.port}`}`);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    void fastify.close().then(() => process.exit(0));
+  });
+}

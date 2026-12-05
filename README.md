@@ -1,200 +1,210 @@
 # pnp_engine
 
-Lokale Spielleitungs-Engine für Pen-&-Paper-, Rollenspiel- und Party-Sessions.
-Ein zentraler Server verwaltet die Sitzung; Game Master, Spielende und eine
-Präsentation verbinden sich später über Browser im lokalen Netzwerk. Das Projekt
-ist local first: Für den Spielbetrieb ist kein Internetdienst vorgesehen.
+Digitale Spielleitung für Pen-&-Paper-Runden am echten Tisch. Ein Rechner im
+WLAN ist der Spielserver; die Spielleitung bereitet Items, Charaktervorlagen,
+NPCs und Karten vor, Mitspieler treten per QR-Code mit dem Handy bei und
+verwalten dort ihren Charakter und ihr Inventar. Ein Fernseher oder Beamer
+zeigt Karte, Abstimmungen und Handouts für alle. Würfel, Requisiten und das
+Gespräch am Tisch bleiben analog.
 
-Der aktuelle Stand enthält das TypeScript-Monorepo, gemeinsame Domänen- und
-Protokollverträge sowie eine erste Fastify-Vertikalscheibe. Sie liefert eine
-Beispiel-Sitzung über HTTP aus. Der Server hat außerdem ein Socket.IO-Gateway
-mit serverseitig verwalteten Sitzungsräumen; Lobby, Benutzeroberflächen und die
-Authentifizierung folgen schrittweise gemäß [TODO.md](TODO.md).
+```text
+             ┌───────────────────────────────┐
+             │  Server-PC (Node.js)          │   data/worlds/*.json   Welten
+             │  Fastify + Socket.IO          │   data/session.json    laufende Runde
+             │  liefert auch die Web-App aus │   data/ai.json         KI-Einstellungen
+             └──────────────┬────────────────┘
+                     WLAN / LAN
+    ┌─────────────┬─────────┴──────────┬──────────────────┐
+    │ #/gm        │ #/play             │ #/play           │ #/screen
+    │ Spielleitung│ Handy Spieler A    │ Handy Spieler B  │ TV / Beamer
+```
 
-Für den direkten Start des Servers und die Verbindung eines Geräts im lokalen
-Netzwerk steht eine kompakte, standgenaue [QUICKSTART.md](QUICKSTART.md) bereit.
-Unter Windows kann dafür auch [quickstart.bat](quickstart.bat) per Doppelklick
-gestartet werden.
+## Funktionen
 
-## Voraussetzungen
+**Vorbereitung (Editor)**
 
-- Node.js 22.22.0 oder neuer
-- Corepack (bei Node.js enthalten)
-- pnpm 10.28.1 oder neuer, über Corepack bereitgestellt
+- **Itemsystem:** Kategorie, Seltenheit, Symbol, Gewicht, Wert, stapelbar,
+  benutzbar/verbrauchbar, ausrüstbar mit Slot, Effekte (Heilung, Schaden, Geld,
+  Attributbonus beim Tragen), geheime Notizen für die Spielleitung.
+- **Charaktervorlagen:** Attribute (frei definierbar), Lebenspunkte, Startgeld,
+  Inventarplätze, Startausrüstung, Fähigkeiten, Geheimwissen nur für den
+  jeweiligen Spieler, Porträt (Emoji oder Bild).
+- **Karten & Orte:** Kartenbild hochladen oder Pergament-Hintergrund, Orte per
+  Klick setzen und per Ziehen verschieben, Wege zwischen Orten, verborgene Orte,
+  Beute pro Ort, Übergänge zu weiteren Karten (z. B. Dungeon-Ebenen).
+- **NPCs:** Beschreibung, Persönlichkeit, Ziele, Geheimnisse, Platzierung auf
+  einem Ort, optional KI-gesteuert.
+- **Beziehungsnetz:** Figuren, NPCs, Orte, Gegenstände und frei anlegbare
+  Gruppen (Fraktionen, Orden …) als Netzwerk; Beziehungen typisiert
+  (verbündet, Spannung, gehört zu, kennt, besitzt/hütet), mit Notiz und
+  optional geheim. Knoten frei verschiebbar oder automatisch anordnen.
+- **Kapitel / Akte:** das Abenteuer in Abschnitte gliedern – je mit Einleitung,
+  Startkarte, freigeschalteten Quests und Handout oder Titelkarte für die
+  Leinwand, dazu ein Ablaufzettel für die Spielleitung.
+- **Quests:** Haupt- und Nebenquests mit Auftraggeber (NPC), Zielen (optional
+  oder verborgen bis zum Aufdecken) und Belohnung in Geld und Gegenständen.
+- **Darstellung pro Welt:** Schrift für Überschriften (Fraktur, Unziale,
+  Kapitalis, Fantasy, Buchdruck …) und Fließtext, Grundschriftgröße, Farbpalette
+  (Fresko, Pergament, Nacht, Wald, Eis, Glut), eigene Haupt- und Akzentfarbe,
+  Leinwand-Hintergrund (auch eigenes Bild) und die Bezeichnung der Abschnitte
+  („Kapitel“, „Akt“, „Episode“ …). Die Vorschau wirkt sofort beim Bearbeiten und
+  gilt in der Runde für Spielleitung, Handys und Leinwand.
+- **Handouts** (Briefe, Aushänge, Bilder) und **Ereignisvorlagen**.
+- Welten exportieren/importieren als `.pnpworld.json`.
 
-Die verwendete pnpm-Version ist in `package.json` festgeschrieben. Unter
-Windows in PowerShell einmalig beziehungsweise nach einer Node-Neuinstallation:
+**Live-Runde (Spielleitung)**
 
-```powershell
+- Lobby mit QR-Code, Beitritt öffnen/schließen, Spieler entfernen.
+- Helden verwalten: LP, Geld, Zustände, Items geben/nehmen, weitere Charaktere
+  aus Vorlagen.
+- Karte steuern: Orte aufdecken, Gruppe oder einzelne Figuren bewegen, NPCs
+  platzieren, Beute verteilen, Karte wechseln, Bewegung für Spieler freigeben.
+- **Ereignisse:** Abstimmungen (offen oder geheim), **Quicktime-Events**
+  (Hämmern, Reaktion, Symbolsequenz), Proben (digital oder mit echtem Würfel,
+  Attribut + Ausrüstung werden eingerechnet, Schwierigkeit optional geheim),
+  Countdowns. Ergebnisse gezielt aufdecken.
+- **Kapitel starten:** wechselt Karte, schaltet die Quests frei, zeigt die
+  Titelkarte auf der Leinwand und meldet es im Chat.
+- **Quests live:** Status setzen, Ziele abhaken, verborgene Ziele aufdecken,
+  Belohnung mit einem Klick an alle Helden verteilen.
+- Beziehungsnetz live (umschaltbar mit der Karte): wer wird gespielt, Haltung
+  und Sichtbarkeit der NPCs, wer hält sich gerade wo auf.
+- Leinwand steuern: Lobby, Karte, Handout, großer Text, Ereignis, Heldengruppe,
+  Kapitel-Titel, Questbuch, Schwarz.
+- Chat an alle oder geheim an einzelne Spieler, verdeckte Würfe, Spielstand sichern.
+
+**Spieler (Handy)**
+
+- Beitreten mit Name und Wahl eines vorbereiteten Charakters; Wiederverbinden
+  automatisch.
+- Charakterbogen mit effektiven Attributen, Fähigkeiten, Geheimnis, Notizen.
+- **Inventar:** benutzen, anlegen/ablegen, wegwerfen, an Mitspieler übergeben,
+  Geld übergeben.
+- **Questbuch** mit aktuellem Kapitel, offenen und erledigten Aufträgen.
+- Karte mit aufgedeckten Orten, Figuren und NPCs; selbst gehen, wenn erlaubt.
+- Ereignisse erscheinen als Vollbild (mit Vibration), Chat mit Spielleitung,
+  Gruppe und NPCs, Würfel.
+
+**KI-NPCs (optional)**
+
+Die Spielleitung kann für einen NPC einen Vorschlag anfordern („Situation:
+Die Gruppe bedroht ihn mit dem Schwert“) und erhält wörtliche Rede, Handlung und
+Haltungsänderung – zum Übernehmen, Bearbeiten oder Verwerfen. NPCs mit
+„KI antwortet automatisch“ beantworten Spieler-Nachrichten selbstständig.
+Unterstützt werden:
+
+| Anbieter               | Kosten           | Hinweis                                                |
+| ---------------------- | ---------------- | ------------------------------------------------------ |
+| Ollama                 | kostenlos, lokal | auf dem Server-PC installieren, `ollama pull llama3.2` |
+| OpenAI-kompatibel      | API-Abrechnung   | auch LM Studio, OpenRouter u. a. über die Basis-URL    |
+| Anthropic (Claude-API) | API-Abrechnung   | API-Schlüssel aus der Anthropic Console                |
+
+Ein ChatGPT-Plus- oder Claude-Pro-Abo enthält **keinen** API-Zugang; dafür ist
+ein eigener API-Schlüssel nötig. Der Schlüssel liegt nur auf dem Server
+(`data/ai.json`) und wird nie an Browser geschickt.
+
+## Mitgelieferte Welten
+
+- **Thesaurus Magistri Naumburgensis** – „Der Schatz des Naumburger Meisters“,
+  aufbereitet aus [pnp_thesaurusMagistriNaumburgensis](https://github.com/Datenflix007/pnp_thesaurusMagistriNaumburgensis):
+  8 spielbare Figuren aus den Charakterakten, Bürgermeister, Fraternitas und
+  weitere NPCs (KI-fähig), Karten von Altstadt, Dom-Grundriss, Weinkeller und
+  Messtischblatt, alle Handouts und Rätselblätter (Lösungen nur in den
+  Spielleiter-Notizen), Proben im W6-System (Wurf ≤ Eigenschaft), Uhren für
+  Ansehen, Zugang Dom, Archiv-Goodwill und die geheime Fraternitas-Uhr.
+- **Das Siegel der Sternenkrone** – eigene High-Fantasy-Welt, die zeigt, was
+  technisch geht: drei Akte und ein Epilog mit Kartenwechsel (Hafenstadt
+  Morhaven, Nebelwald, Sternenfeste – alle Karten als gezeichnete SVGs),
+  sieben Haupt- und Nebenquests mit verborgenen Zielen und Belohnungen, fünf
+  Heldinnen und Helden mit Geheimnissen, die ineinandergreifen, acht NPCs
+  (fünf antworten per KI, einer ist der verborgene Verräter), 25 Gegenstände
+  mit Effekten (Heilung, Schaden, Attributboni, Gold), eine geheime
+  Dämmerungs-Uhr, Ereignisvorlagen aller Arten (Abstimmungen, drei QTE-Arten,
+  Proben mit 1W20, verdeckte Schwierigkeit, Countdowns), Fraktionen im
+  Beziehungsnetz und eine eigene Darstellung (Nacht-Palette, Unziale, „Akt“).
+  Erzeugt von `tools/worlds/build-sternenkrone.mjs`.
+- **Das Geheimnis von Ravenhill** – kleine Demo.
+
+Welten im Ordner `worlds/` werden beim Serverstart ergänzt, falls sie im
+Datenordner noch fehlen (bestehende werden nie überschrieben).
+
+## Schnellstart
+
+Voraussetzung: Node.js 22.22 oder neuer.
+
+- **Windows:** `quickstart.bat` doppelklicken.
+- **macOS/Linux:** `./quickstart.sh`
+
+Oder manuell:
+
+```sh
 corepack enable
-```
-
-## Installation
-
-```powershell
 pnpm install --frozen-lockfile
+pnpm start
 ```
 
-Wenn die Lockdatei bewusst aktualisiert werden soll, wird stattdessen `pnpm
-install` verwendet. Abhängigkeiten werden nicht mit npm oder yarn installiert.
+Das Konsolenfenster zeigt danach die Adressen und die **Spielleiter-PIN**:
 
-## Prüfen und testen
-
-Der vollständige Projektcheck ist der Standard vor jedem Commit:
-
-```powershell
-pnpm run check
+```text
+  Spielleitung:   http://192.168.178.42:3000/#/gm
+  Spieler (WLAN): http://192.168.178.42:3000
+  Leinwand/TV:    http://192.168.178.42:3000/#/screen
+  Spielleiter-PIN: 4821
 ```
 
-Er führt Formatprüfung, ESLint, Build, TypeScript-Prüfung und Vitest aus. Die
-einzelnen Schritte stehen ebenfalls zur Verfügung:
+**Handys kommen nicht rein?** Unter Windows einmal `netzwerk-freigeben.bat`
+ausführen (fragt nach Administratorrechten). Das Skript legt eine Freigabe für
+den Spielport an (nur lokales Netz) und entfernt Sperrregeln, die Windows für
+Node.js angelegt hat, wenn die Firewall-Abfrage beim ersten Start abgebrochen
+wurde. `quickstart.bat` bietet das beim Start automatisch an. Test am Handy:
+`http://<Adresse>:3000/health` muss `{"status":"ok"}` zeigen.
 
-```powershell
-pnpm run format:check
-pnpm run lint
-pnpm run build
-pnpm run typecheck
-pnpm run test
+Ablauf am Spielabend: Spielleitung öffnen → PIN → **Vorbereitung** → Welt
+„▶ Runde starten“ → Leinwand auf dem TV öffnen → Mitspieler scannen den QR-Code.
+Eine Schritt-für-Schritt-Anleitung steht in [QUICKSTART.md](QUICKSTART.md).
+
+## GitHub Pages
+
+Der Workflow `.github/workflows/pages.yml` veröffentlicht die App auf GitHub
+Pages (einmalig unter _Settings › Pages › Source_ „GitHub Actions“ wählen).
+Dort gilt:
+
+- **Vorbereiten geht offline:** Alle Editoren laufen im Browser, Welten werden
+  im Browser gespeichert und als Datei exportiert. Am Spielserver importiert
+  die Spielleitung die Datei unter _Vorbereitung › Importieren_.
+- **Mitspielen leitet zum Server weiter:** Spieler geben auf der Pages-Seite die
+  Adresse des Servers ein (z. B. `192.168.178.42:3000`) und landen dann auf der
+  vom Server ausgelieferten App.
+
+Warum nicht direkt? Eine HTTPS-Seite darf keine unverschlüsselte Verbindung zu
+einem Gerät im Heimnetz aufbauen (Mixed Content, Private Network Access). Der
+Server liefert deshalb dieselbe App selbst aus; der QR-Code auf der Leinwand
+führt direkt dorthin.
+
+## Entwicklung
+
+```sh
+pnpm run check      # Format, Lint, Build, Typen, Tests
+pnpm run dev        # Server (node --watch) + Vite-Dev-Server mit Proxy
+pnpm run build:pages
 ```
 
-Zum bewussten Formatieren aller passenden, nicht ignorierten Dateien:
-
-```powershell
-pnpm run format
-```
-
-## Aktuellen Server starten
-
-Die bisherige Vertikalscheibe wird zunächst gebaut und anschließend gestartet:
-
-```powershell
-pnpm run build
-pnpm --filter @pnp-engine/server run start
-```
-
-Standardmäßig lauscht der Server für das lokale Netzwerk auf `0.0.0.0:3000`.
-Auf dem Server selbst lässt sich der Beispielvertrag in einem zweiten
-PowerShell-Fenster prüfen:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:3000/api/hello-session
-```
-
-Die Antwort beschreibt die Beispiel-Sitzung „Das Geheimnis von Ravenhill“ mit
-Sitzungs-ID, Name, Lobby-Status und Spielerzahl. Beenden mit `Ctrl+C`.
-
-Die persistierten Lobby-Metadaten sind außerdem über zwei rein lesende Routen
-abrufbar. Ein Join-Code wird dabei nur zur Suche verwendet und nie in der
-Antwort wiederholt:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:3000/api/sessions/official-demo-ravenhill
-Invoke-RestMethod http://127.0.0.1:3000/api/lobbies/RAVEN01
-```
-
-Eine Sitzungs-ID besteht aus Kleinbuchstaben, Ziffern und Bindestrichen; ein
-Join-Code aus 4 bis 16 Großbuchstaben oder Ziffern. Ungültige Werte erhalten
-eine strukturierte `400`-Antwort, unbekannte aber syntaktisch gültige Sitzungen
-eine strukturierte `404`-Antwort. Die Endpunkte verändern keinen Lobby-Status;
-das folgt erst mit dem autorisierten Game-Master-Zugang.
-
-Die Konfiguration erfolgt pro Prozess über Umgebungsvariablen:
-
-| Variable                        | Standard            | Zweck                                                        |
-| ------------------------------- | ------------------- | ------------------------------------------------------------ |
-| `PNP_ENGINE_HOST`               | `0.0.0.0`           | Bindeadresse des Servers                                     |
-| `PNP_ENGINE_PORT`               | `3000`              | TCP-Port von 1 bis 65535                                     |
-| `PNP_ENGINE_DATA_DIR`           | `data`              | Datenverzeichnis relativ zum Repository oder absolut         |
-| `PNP_ENGINE_DATABASE_FILE`      | `pnp-engine.sqlite` | Dateiname der künftigen SQLite-Datenbank                     |
-| `PNP_ENGINE_GAME_MASTER_SECRET` | keiner              | Geheimnis ausschließlich für Game-Master-Socket-Verbindungen |
-
-Zum lokalen, nicht im LAN erreichbaren Start etwa:
-
-```powershell
-$env:PNP_ENGINE_HOST = '127.0.0.1'
-$env:PNP_ENGINE_PORT = '3100'
-pnpm --filter @pnp-engine/server run start
-```
-
-Für künftige Game-Master-Verbindungen wird vor dem Serverstart ein separates,
-nicht mit Spielern geteiltes Geheimnis gesetzt. Es bleibt ausschließlich im
-Prozessspeicher und wird weder in SQLite noch in HTTP- oder Socket-Antworten
-ausgegeben:
-
-```powershell
-$env:PNP_ENGINE_GAME_MASTER_SECRET = 'ein-eigenes-langes-lokales-geheimnis'
-pnpm --filter @pnp-engine/server run start
-```
-
-Ohne diese Variable starten Server, Spieler- und Präsentationszugang weiterhin;
-Game-Master-Socket-Verbindungen werden dann bewusst abgewiesen.
-
-`pnpm run dev` ist bereits als Workspace-Skript vorhanden, startet aber bis zu
-den folgenden Client-Schritten noch keine Entwicklungsoberfläche.
-
-## Lokales Netzwerk
-
-Mit der Standardbindung kann ein Gerät im selben LAN die aktuelle Example-Route
-über die IPv4-Adresse des Server-PCs und Port 3000 erreichen, beispielsweise
-`http://192.168.178.42:3000/api/hello-session`. Die Firewall muss eingehende
-Verbindungen zum gewählten Port zulassen. Keine Internet-Portfreigabe einrichten.
-
-Beim Start wählt der Server automatisch eine private IPv4-Adresse und gibt die
-lokale URL aus. Loopback-, virtuelle, Link-Local, öffentliche und ungültige
-Adressen werden bewusst nicht als LAN-Ziel gewählt. Falls keine geeignete
-Adresse vorhanden ist, zeigt der Server stattdessen die localhost-URL an. Der
-QR-Code folgt erst mit der Präsentationsoberfläche. Die aktuelle Route ist nicht
-der spätere Spielerbeitritt, sondern nur der technische HTTP-Nachweis.
-
-Nach dieser Umsetzung wird der vorgesehene Ablauf sein:
-
-1. Server auf dem Tower-PC starten.
-2. Ermittelten LAN-Link oder QR-Code auf der Präsentation anzeigen.
-3. Smartphones im selben WLAN über diesen Link der Sitzung beitreten lassen.
-
-Für Spielgeräte nur dasselbe vertrauenswürdige lokale WLAN verwenden.
-
-## Workspace-Struktur
+| Variable              | Standard        | Zweck                                         |
+| --------------------- | --------------- | --------------------------------------------- |
+| `PNP_ENGINE_HOST`     | `0.0.0.0`       | Bindeadresse                                  |
+| `PNP_ENGINE_PORT`     | `3000`          | Port                                          |
+| `PNP_ENGINE_DATA_DIR` | `data`          | Datenordner (relativ zum Repo oder absolut)   |
+| `PNP_ENGINE_GM_PIN`   | erzeugt         | feste Spielleiter-PIN statt `data/gm-pin.txt` |
+| `PNP_ENGINE_WEB_DIR`  | `apps/web/dist` | gebaute Web-App                               |
 
 ```text
 apps/
-  server/       Fastify-Server und HTTP-/Socket-Gateway
+  server/     Fastify + Socket.IO, JSON-Speicher, KI-Anbindung
+  web/        React-App: Start, Spielleitung (#/gm), Spieler (#/play), Leinwand (#/screen)
 packages/
-  shared/       frameworkfreie Domänenmodelle und sichere Projektionen
-  protocol/     versionierte Nachrichtenhüllen für Echtzeitkommunikation
+  shared/     Domänenmodell, reiner Reducer, Projektionen, Würfel, Socket-Vertrag, Demo-Welt
 ```
 
-Die Root-Skripte führen Build und Typprüfung rekursiv über alle Workspace-Pakete
-aus. Gemeinsame Typen werden als `@pnp-engine/shared`, der Nachrichtenvertrag
-als `@pnp-engine/protocol` importiert.
-
-## Lokale Daten und Geheimnisse
-
-Folgende Pfade sind absichtlich nicht versioniert:
-
-- `data/` – SQLite-Datenbanken, Laufzeitstate und Logs
-- `assets/`, `uploads/` – lokale Karten, Avatare, Bilder, Audio und Video
-- `sessions/`, `backups/`, `*.rpgsession` – Importe, Exporte und Backups
-- `.env` – lokale Konfiguration und Zugangsmittel
-
-Beim ersten Serverstart legt pnp_engine standardmäßig `data/pnp-engine.sqlite`
-an und führt ausstehende SQLite-Migrationen automatisch aus. Die Datenbank,
-ihre WAL-/SHM-Journaldateien und sämtliche alternative Datenpfade sind durch
-`.gitignore` geschützt.
-
-Zusätzlich wird einmalig die leere, offizielle Referenzsitzung „Das Geheimnis
-von Ravenhill“ (`official-demo-ravenhill`, Join-Code `RAVEN01`) angelegt. Sie
-enthält keine Spieler oder privaten Inhalte; eigene Sitzungen und Daten werden
-dabei niemals überschrieben.
-
-Keine echten Spielerdaten, Rollenbeschreibungen, Nachrichten, privaten Medien
-oder Zugangsmittel committen. Bereinigte, kleine Test-Fixtures gehören später in
-einen klar gekennzeichneten Quellpfad, nicht in die Laufzeitordner. Details:
-[DATA_HANDLING.md](DATA_HANDLING.md).
-
-## Architektur
-
-Die Architektur ist serverautoritär: Clients senden Befehle, der Server prüft
-sie und veröffentlicht nur für die jeweilige Rolle bereinigte Snapshots. Die
-Präsentation erhält beispielsweise keine Spielernamen, Rollen oder privaten
-Nachrichten. Weitere Entscheidungen stehen in [ARCHITECTURE.md](ARCHITECTURE.md).
+Architektur und Sicherheitsmodell: [ARCHITECTURE.md](ARCHITECTURE.md) ·
+Datenablage: [DATA_HANDLING.md](DATA_HANDLING.md) · Ursprüngliches Konzept:
+[konzept.md](konzept.md).
