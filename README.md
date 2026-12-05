@@ -1,4 +1,5 @@
-# pnp_engine
+<img width="320" height="86" alt="image" src="https://github.com/user-attachments/assets/2c74d946-d7d6-4a64-be75-e5ae1079b5df" />
+
 
 Digitale Spielleitung für Pen-&-Paper-Runden am echten Tisch. Ein Rechner im
 WLAN ist der Spielserver; die Spielleitung bereitet Items, Charaktervorlagen,
