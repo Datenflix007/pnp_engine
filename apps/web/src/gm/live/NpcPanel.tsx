@@ -1,3 +1,4 @@
+import { Glyph } from '../../components/Glyph';
 import { findNpcDef, type NpcAiReply, type NpcState } from '@pnp-engine/shared';
 import { useState } from 'react';
 import { Empty, Portrait, Toggle, useAction } from '../../components/ui';
@@ -22,10 +23,8 @@ export function NpcPanel(props: LiveProps) {
   return (
     <div className="stack panel-scroll">
       {!aiReady ? (
-        <p className="hint-box">
-          🤖 Für KI-Vorschläge und automatische Antworten unter <strong>Einstellungen</strong>{' '}
-          Ollama, OpenAI oder Anthropic einrichten. Ohne KI kannst du NPCs trotzdem selbst sprechen
-          lassen.
+        <p className="side-note">
+          KI-Stimmen für NPCs sind aus. Einrichten unter <strong>Einstellungen</strong>.
         </p>
       ) : null}
       {npcs.length === 0 ? (
@@ -99,14 +98,17 @@ function NpcCard({
         <Portrait portrait={npc.portrait} imageUrl={npc.imageUrl} color={npc.color} size={40} />
         <div className="hero-name">
           <strong>
-            {npc.name} {npc.autoReply ? '🤖' : ''}
+            {npc.name}
+            {npc.autoReply ? <span className="tag">KI</span> : null}
           </strong>
           <small>
-            {npc.visible ? '👁 sichtbar' : '🙈 verborgen'} ·{' '}
-            {location ? `📍 ${location.name}` : 'nicht platziert'} · {ATTITUDES[npc.attitude + 3]}
+            {npc.visible ? null : <span className="tag muted-tag">verborgen</span>}
+            {location ? location.name : 'nicht auf der Karte'}, {ATTITUDES[npc.attitude + 3]}
           </small>
         </div>
-        <span className="chevron">{open ? '▾' : '▸'}</span>
+        <span className={open ? 'chevron open' : 'chevron'}>
+          <Glyph name="chevron" size={16} />
+        </span>
       </header>
       {open ? (
         <div className="hero-details">
@@ -235,7 +237,7 @@ function NpcCard({
                     })
                   }
                 >
-                  {thinking ? '🤖 denkt …' : '🤖 Vorschlag'}
+                  {thinking ? 'denkt …' : 'KI-Vorschlag'}
                 </button>
               </div>
               {suggestion ? (

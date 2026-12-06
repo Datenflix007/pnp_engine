@@ -74,7 +74,13 @@ Gespräch am Tisch bleiben analog.
 - **Handouts** (Briefe, Aushänge, Bilder) und **Ereignisvorlagen**.
 - Welten exportieren/importieren als `.pnpworld.json`.
 
-**Live-Runde (Spielleitung)**
+**Spieltisch (Spielleitung während der Runde)**
+
+Aufgebaut wie ein virtueller Spieltisch (vgl. Foundry VTT, Owlbear Rodeo): die
+Karte füllt die Mitte, darüber die Szenenleiste mit Kapiteln und Uhren, rechts
+die Seitenleiste mit Helden, NPCs, Quests, Ereignissen und Chat. Einladen (QR),
+Leinwand und Rundeneinstellungen sind Ausklappmenüs in der Szenenleiste; ein
+angeklickter Ort öffnet ein schwebendes Feld zum Aufdecken, Bewegen und Verteilen.
 
 - Lobby mit QR-Code, Beitritt öffnen/schließen, Spieler entfernen.
 - Helden verwalten: LP, Geld, Zustände, Items geben/nehmen, weitere Charaktere
@@ -108,7 +114,9 @@ Gespräch am Tisch bleiben analog.
 - **Questbuch** mit aktuellem Kapitel, offenen und erledigten Aufträgen.
 - Karte mit aufgedeckten Orten, Figuren und NPCs; selbst gehen, wenn erlaubt.
 - Ereignisse erscheinen als Vollbild (mit Vibration), Chat mit Spielleitung,
-  Gruppe und NPCs, Würfel.
+  Gruppe und NPCs.
+- **Würfelbecher:** Würfel antippen sammelt sie (z. B. 2W6 + 1W8 + 1), ein
+  Wurf erscheint als Karte mit allen Einzelwürfen; verdeckt möglich.
 
 **KI-NPCs (optional)**
 

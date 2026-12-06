@@ -1,5 +1,6 @@
 import { findItem } from '@pnp-engine/shared';
 import { useState } from 'react';
+import { Glyph } from '../../components/Glyph';
 import { MapView } from '../../components/MapView';
 import { Empty } from '../../components/ui';
 import type { LiveProps } from '../LiveView';
@@ -16,10 +17,10 @@ export function MapPanel({ session, act }: LiveProps) {
   );
 
   return (
-    <section className="card map-panel">
-      <div className="row map-panel-head">
-        <h2>Karte</h2>
+    <section className="map-panel">
+      <div className="map-float map-float-top">
         <select
+          aria-label="Aktive Karte"
           value={map?.id ?? ''}
           onChange={(event) => void act({ type: 'MAP_SET_ACTIVE', mapId: event.target.value })}
         >
@@ -33,58 +34,61 @@ export function MapPanel({ session, act }: LiveProps) {
         {map ? (
           <button
             type="button"
-            className="ghost small"
+            className={session.presentation.mode === 'map' ? 'float-button active' : 'float-button'}
+            title="Diese Karte auf der Leinwand zeigen"
             onClick={() => void act({ type: 'PRESENTATION_SET', presentation: { mode: 'map' } })}
           >
-            📺 auf Leinwand
+            <Glyph name="screen" size={16} />
+            {session.presentation.mode === 'map' ? 'Auf der Leinwand' : 'Auf Leinwand zeigen'}
           </button>
         ) : null}
       </div>
       {map ? (
         <>
-          <MapView
-            imageUrl={map.imageUrl}
-            aspect={map.aspect}
-            selectedId={selectedId}
-            locations={map.locations.map((candidate) => ({
-              ...candidate,
-              hidden: !revealed.has(candidate.id),
-              linked: candidate.linkedMapId !== undefined,
-            }))}
-            tokens={[
-              ...characters
-                .filter((character) => character.locationId)
-                .map((character) => ({
-                  id: character.id,
-                  locationId: character.locationId ?? '',
-                  label: character.portrait,
-                  imageUrl: character.imageUrl,
-                  color: character.color,
-                  title: character.name,
-                  kind: 'character' as const,
+          <div className="map-fit" style={{ ['--aspect' as string]: map.aspect }}>
+            <MapView
+              imageUrl={map.imageUrl}
+              aspect={map.aspect}
+              selectedId={selectedId}
+              locations={map.locations.map((candidate) => ({
+                ...candidate,
+                hidden: !revealed.has(candidate.id),
+                linked: candidate.linkedMapId !== undefined,
+              }))}
+              tokens={[
+                ...characters
+                  .filter((character) => character.locationId)
+                  .map((character) => ({
+                    id: character.id,
+                    locationId: character.locationId ?? '',
+                    label: character.portrait,
+                    imageUrl: character.imageUrl,
+                    color: character.color,
+                    title: character.name,
+                    kind: 'character' as const,
+                  })),
+                ...npcsOnMap.map((npc) => ({
+                  id: npc.id,
+                  locationId: npc.locationId ?? '',
+                  label: npc.portrait,
+                  imageUrl: npc.imageUrl,
+                  color: npc.color,
+                  title: `${npc.name}${npc.visible ? '' : ' (verborgen)'}`,
+                  kind: 'npc' as const,
+                  dim: !npc.visible,
                 })),
-              ...npcsOnMap.map((npc) => ({
-                id: npc.id,
-                locationId: npc.locationId ?? '',
-                label: npc.portrait,
-                imageUrl: npc.imageUrl,
-                color: npc.color,
-                title: `${npc.name}${npc.visible ? '' : ' (verborgen)'}`,
-                kind: 'npc' as const,
-                dim: !npc.visible,
-              })),
-            ]}
-            onLocationClick={setSelectedId}
-          />
+              ]}
+              onLocationClick={(id) => setSelectedId(id === selectedId ? undefined : id)}
+            />
+          </div>
           {location ? (
-            <div className="location-panel">
-              <div className="row">
-                <h3>
-                  {location.icon} {location.name}
-                </h3>
+            <div className="location-panel map-float">
+              <div className="location-head">
+                <span className="location-icon">{location.icon}</span>
+                <h3>{location.name}</h3>
                 <button
                   type="button"
-                  className={revealed.has(location.id) ? 'ghost small' : 'accent small'}
+                  className={revealed.has(location.id) ? 'secondary small' : 'small'}
                   onClick={() =>
                     void act({
                       type: 'LOCATION_REVEAL',
@@ -94,19 +98,21 @@ export function MapPanel({ session, act }: LiveProps) {
                     })
                   }
                 >
-                  {revealed.has(location.id) ? '🙈 Verbergen' : '👁 Aufdecken'}
+                  <Glyph name={revealed.has(location.id) ? 'eyeOff' : 'eye'} size={16} />
+                  {revealed.has(location.id) ? 'Verbergen' : 'Aufdecken'}
                 </button>
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label="Auswahl aufheben"
+                  aria-label="Schließen"
                   onClick={() => setSelectedId(undefined)}
                 >
-                  ✕
+                  <Glyph name="close" size={16} />
                 </button>
               </div>
               {location.description ? <p>{location.description}</p> : null}
-              {location.gmNotes ? <p className="gm-note">🔒 {location.gmNotes}</p> : null}
+              {location.gmNotes ? <p className="gm-note">{location.gmNotes}</p> : null}
+              <h4>Helden</h4>
               <div className="row wrap">
                 <button
                   type="button"
@@ -119,7 +125,7 @@ export function MapPanel({ session, act }: LiveProps) {
                     })
                   }
                 >
-                  🚶 Ganze Gruppe hierher
+                  <Glyph name="walk" size={16} /> Alle hierher
                 </button>
                 {characters.map((character) => (
                   <button
@@ -140,36 +146,56 @@ export function MapPanel({ session, act }: LiveProps) {
                 ))}
               </div>
               {Object.values(session.npcs).length > 0 ? (
-                <div className="row wrap">
-                  <span className="muted small">NPC platzieren:</span>
-                  {Object.values(session.npcs).map((npc) => (
-                    <button
-                      type="button"
-                      key={npc.id}
-                      className={
-                        npc.locationId === location.id && npc.mapId === map.id
-                          ? 'chip active'
-                          : 'chip'
-                      }
-                      onClick={() =>
+                <>
+                  <h4>NPCs hier</h4>
+                  <div className="row wrap">
+                    {Object.values(session.npcs)
+                      .filter((npc) => npc.locationId === location.id && npc.mapId === map.id)
+                      .map((npc) => (
+                        <button
+                          type="button"
+                          key={npc.id}
+                          className="chip active"
+                          title={`${npc.name} von hier entfernen`}
+                          onClick={() =>
+                            void act({
+                              type: 'NPC_UPDATE',
+                              npcId: npc.id,
+                              patch: { locationId: null },
+                            })
+                          }
+                        >
+                          {npc.portrait} {npc.name} <Glyph name="close" size={12} />
+                        </button>
+                      ))}
+                    <select
+                      className="inline-select"
+                      value=""
+                      aria-label="NPC hierher holen"
+                      onChange={(event) =>
+                        event.target.value &&
                         void act({
                           type: 'NPC_UPDATE',
-                          npcId: npc.id,
-                          patch:
-                            npc.locationId === location.id && npc.mapId === map.id
-                              ? { locationId: null }
-                              : { mapId: map.id, locationId: location.id },
+                          npcId: event.target.value,
+                          patch: { mapId: map.id, locationId: location.id },
                         })
                       }
                     >
-                      {npc.portrait} {npc.name}
-                    </button>
-                  ))}
-                </div>
+                      <option value="">+ NPC hierher …</option>
+                      {Object.values(session.npcs)
+                        .filter((npc) => !(npc.locationId === location.id && npc.mapId === map.id))
+                        .map((npc) => (
+                          <option key={npc.id} value={npc.id}>
+                            {npc.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </>
               ) : null}
               {location.loot.length > 0 ? (
                 <div className="loot">
-                  <strong>Beute:</strong>
+                  <h4>Beute</h4>
                   {location.loot.map((stack, index) => {
                     const item = findItem(session.world, stack.itemId);
                     if (!item) return null;
@@ -222,8 +248,8 @@ export function MapPanel({ session, act }: LiveProps) {
               ) : null}
             </div>
           ) : (
-            <p className="muted small">
-              Ort anklicken: aufdecken, Gruppe bewegen, NPCs platzieren, Beute verteilen.
+            <p className="map-hint">
+              Ort anklicken, um ihn aufzudecken, Helden zu bewegen oder Beute zu verteilen.
             </p>
           )}
         </>

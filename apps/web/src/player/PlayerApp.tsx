@@ -171,12 +171,12 @@ function PlayerGame({
           <strong>{view.character.name}</strong>
           <small className="muted">
             {view.worldName}
-            {!online ? ' · ⚠ Verbindung unterbrochen' : ''}
+            {!online ? ' – Verbindung unterbrochen' : ''}
           </small>
         </div>
         {view.useHitPoints ? (
           <span className="hp-chip" title="Lebenspunkte">
-            ❤️ {view.character.hp}/{view.character.maxHp}
+            <Glyph name="heart" size={15} /> {view.character.hp}/{view.character.maxHp}
           </span>
         ) : null}
         <FullscreenButton />

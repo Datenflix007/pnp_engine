@@ -26,7 +26,7 @@ export function NpcEditor({ world, update }: EditorProps) {
           id: candidate.id,
           icon: candidate.portrait,
           title: candidate.name,
-          subtitle: `${location ? `📍 ${location.name}` : 'nicht platziert'}${candidate.autoReply ? ' · 🤖' : ''}`,
+          subtitle: `${location ? location.name : 'nicht platziert'}${candidate.autoReply ? ', KI-Stimme' : ''}`,
           color: candidate.color,
         };
       })}
@@ -115,7 +115,7 @@ export function NpcEditor({ world, update }: EditorProps) {
             />
             <Toggle
               checked={npc.autoReply}
-              label="🤖 Spieler-Nachrichten automatisch per KI beantworten"
+              label="Spieler-Nachrichten automatisch per KI beantworten"
               onChange={(value) => set((draft) => void (draft.autoReply = value))}
             />
           </div>

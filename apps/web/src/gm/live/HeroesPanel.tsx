@@ -1,5 +1,6 @@
 import { effectiveAttributes, findItem, type Character } from '@pnp-engine/shared';
 import { useState } from 'react';
+import { Glyph } from '../../components/Glyph';
 import { Empty, HpBar, NumberInput, Portrait } from '../../components/ui';
 import type { LiveProps } from '../LiveView';
 
@@ -7,6 +8,8 @@ export function HeroesPanel(props: LiveProps) {
   const { session, act } = props;
   const characters = Object.values(session.characters);
   const waiting = Object.values(session.players).filter((player) => !player.characterId);
+  const claimed = characters.filter((character) => character.playerId);
+  const free = characters.filter((character) => !character.playerId);
   const [templateId, setTemplateId] = useState(session.world.characterTemplates[0]?.id ?? '');
 
   return (
@@ -53,13 +56,22 @@ export function HeroesPanel(props: LiveProps) {
       ) : null}
 
       {characters.length === 0 ? <Empty>Keine Charaktere in dieser Runde.</Empty> : null}
-      {characters.map((character) => (
+      {claimed.length > 0 ? <h4 className="side-heading">Am Tisch</h4> : null}
+      {claimed.map((character) => (
+        <CharacterCard key={character.id} character={character} {...props} />
+      ))}
+      {free.length > 0 ? (
+        <h4 className="side-heading">
+          Noch frei <span className="muted">– warten auf Spieler</span>
+        </h4>
+      ) : null}
+      {free.map((character) => (
         <CharacterCard key={character.id} character={character} {...props} />
       ))}
 
       {session.world.characterTemplates.length > 0 ? (
         <section className="card compact">
-          <h3>Weiteren Charakter aus Vorlage</h3>
+          <h3>Charakter hinzufügen</h3>
           <div className="row">
             <select value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
               {session.world.characterTemplates.map((template) => (
@@ -110,12 +122,13 @@ function CharacterCard({ character, session, act }: LiveProps & { character: Cha
                 <span className={player.connected ? 'dot online' : 'dot'} /> {player.name}
               </>
             ) : (
-              'frei'
+              character.concept
             )}
-            {character.concept ? ` · ${character.concept}` : ''}
           </small>
         </div>
-        <span className="chevron">{open ? '▾' : '▸'}</span>
+        <span className={open ? 'chevron open' : 'chevron'}>
+          <Glyph name="chevron" size={16} />
+        </span>
       </header>
       {session.world.useHitPoints ? (
         <div className="row hp-row">

@@ -88,7 +88,7 @@ export function MapEditor({ world, update }: EditorProps) {
               setLocationId(undefined);
             }}
           >
-            🗺️ {candidate.name}
+            {candidate.name}
           </button>
         ))}
         <button
