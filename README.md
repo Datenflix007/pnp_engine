@@ -30,9 +30,31 @@ Gespräch am Tisch bleiben analog.
 - **Charaktervorlagen:** Attribute (frei definierbar), Lebenspunkte, Startgeld,
   Inventarplätze, Startausrüstung, Fähigkeiten, Geheimwissen nur für den
   jeweiligen Spieler, Porträt (Emoji oder Bild).
-- **Karten & Orte:** Kartenbild hochladen oder Pergament-Hintergrund, Orte per
+- **Karten & Orte:** Kartenbild hochladen oder selbst zeichnen, Orte per
   Klick setzen und per Ziehen verschieben, Wege zwischen Orten, verborgene Orte,
   Beute pro Ort, Übergänge zu weiteren Karten (z. B. Dungeon-Ebenen).
+- **Kartenzeichner** (Vollbild, im Browser):
+  - 11 Vorlagen zum Loslegen: Inselreich, Küstenland, Flusstal, Stadtplan,
+    Burg-Grundriss, Gewölbe, Wildnis, Sternenkarte, eine Mappa mundi nach Art der
+    Ebstorfer und Hereforder Weltkarte und leere Flächen.
+  - Über 130 Stempel im Stil mittelalterlicher Buchmalerei in sieben Gruppen
+    (Natur, Bauten, Wasser, Wesen, Zierrat, Gewölbe, Zeichen), mit Suche.
+    Streu-Pinsel setzt beim Ziehen viele Stempel mit zufälliger Größe und
+    Richtung, auch gemischt (z. B. Laub- und Nadelbäume).
+  - Gelände-Pinsel mit 16 Texturen (Land, Wiese, Wald, Gebirge, Schnee,
+    Sumpf, Wasser, Lava, Steinboden, Holzdielen …), als Pinsel oder umrandete
+    Fläche; gleiche Gelände verschmelzen mit Tintenkante, auf Meer entstehen
+    Küstenlinien von selbst; Gelände-Radierer.
+  - 13 Linienstile: Straße, Weg, Pfad, Fluss, Bach, Stadtmauer, Palisade,
+    Hecke, Grenze, Reiseroute, Gewölbewand u. a.
+  - Beschriftung mit sieben Schriften, Bogen, Drehung und Farbe.
+  - Hintergründe, Rahmen (Buchmalerei, Kartenrand, Ranken, Gold …), Format,
+    Quadrat- oder Sechseckraster.
+  - Auswählen, Verschieben, Größe, Drehen, Spiegeln, Ebenenreihenfolge,
+    Rückgängig/Wiederholen, Zoom und Verschieben, Tastenkürzel.
+  - „Als Kartenbild übernehmen“ erzeugt ein SVG mit eingebetteten Schriften;
+    die Zeichnung bleibt bearbeitbar. Vorhandene Orte werden beim Zeichnen
+    eingeblendet.
 - **NPCs:** Beschreibung, Persönlichkeit, Ziele, Geheimnisse, Platzierung auf
   einem Ort, optional KI-gesteuert.
 - **Beziehungsnetz:** Figuren, NPCs, Orte, Gegenstände und frei anlegbare
@@ -73,6 +95,9 @@ Gespräch am Tisch bleiben analog.
 - Leinwand steuern: Lobby, Karte, Handout, großer Text, Ereignis, Heldengruppe,
   Kapitel-Titel, Questbuch, Schwarz.
 - Chat an alle oder geheim an einzelne Spieler, verdeckte Würfe, Spielstand sichern.
+- **Vollbild-Knopf** in Spielleitung, Spieler-Ansicht und auf der Leinwand
+  (auf dem iPhone erlaubt Safari Webseiten kein Vollbild – dort hilft „Zum
+  Home-Bildschirm“).
 
 **Spieler (Handy)**
 

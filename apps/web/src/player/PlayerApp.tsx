@@ -5,6 +5,7 @@ import { Tabs, useAction, useToast } from '../components/ui';
 import { navigate, useLocalStorage } from '../lib/hooks';
 import { request, useGameConnection } from '../lib/socket';
 import { useWorldTheme } from '../lib/theme';
+import { FullscreenButton } from '../components/Fullscreen';
 import { useRemaining } from '../lib/deadline';
 import { formatSeconds } from '../lib/hooks';
 import { EventOverlay } from './EventOverlay';
@@ -124,7 +125,8 @@ function PlayerGame({
     return (
       <main className="player-shell">
         <header className="player-top">
-          <strong>{view.worldName}</strong>
+          <strong className="grow">{view.worldName}</strong>
+          <FullscreenButton />
         </header>
         <div className="player-content">
           <h2>Wähle deinen Charakter</h2>
@@ -177,6 +179,7 @@ function PlayerGame({
             ❤️ {view.character.hp}/{view.character.maxHp}
           </span>
         ) : null}
+        <FullscreenButton />
       </header>
       {timer ? <TimerBanner event={timer} /> : null}
 

@@ -1,3 +1,4 @@
+import { FullscreenButton } from '../components/Fullscreen';
 import type { GuestView } from '@pnp-engine/shared';
 import { useState } from 'react';
 import { useAction } from '../components/ui';
@@ -16,6 +17,9 @@ export function JoinScreen({
 
   return (
     <main className="join">
+      <div className="join-corner">
+        <FullscreenButton />
+      </div>
       {view.coverImageUrl ? <img className="join-cover" src={view.coverImageUrl} alt="" /> : null}
       <header className="join-head">
         <p className="eyebrow">Pen &amp; Paper</p>

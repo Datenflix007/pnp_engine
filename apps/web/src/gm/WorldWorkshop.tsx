@@ -119,24 +119,15 @@ export function WorldWorkshop({
                 <span className="pill live-pill">läuft gerade</span>
               ) : null}
             </header>
-            <p className="muted">{world.description || 'Keine Beschreibung.'}</p>
-            <ul className="counts">
-              <li>🎒 {world.counts.items} Items</li>
-              <li>🧙 {world.counts.templates} Charaktere</li>
-              <li>🗣️ {world.counts.npcs} NPCs</li>
-              <li>🗺️ {world.counts.maps} Karten</li>
-            </ul>
-            <p className="muted small">
-              Geändert {new Date(world.updatedAt).toLocaleString('de-DE')}
+            <p className="muted world-description">{world.description || 'Keine Beschreibung.'}</p>
+            <p className="counts">
+              {world.counts.templates} Figuren, {world.counts.npcs} NPCs, {world.counts.maps}{' '}
+              {world.counts.maps === 1 ? 'Karte' : 'Karten'}, {world.counts.items} Gegenstände
             </p>
-            <div className="row wrap">
-              <button type="button" onClick={() => open(world.id)}>
-                Bearbeiten
-              </button>
+            <div className="world-actions">
               {socket ? (
                 <button
                   type="button"
-                  className="accent"
                   onClick={() =>
                     run(async () => {
                       if (
@@ -156,52 +147,64 @@ export function WorldWorkshop({
               ) : null}
               <button
                 type="button"
-                className="ghost"
-                onClick={() =>
-                  run(async () => {
-                    const full = await repository.get(world.id);
-                    downloadJson(`${safeFileName(full.name)}.pnpworld.json`, full);
-                  })
-                }
+                className={socket ? 'secondary' : ''}
+                onClick={() => open(world.id)}
               >
-                Exportieren
+                Vorbereiten
               </button>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() =>
-                  run(async () => {
-                    const full = await repository.get(world.id);
-                    const copy = normalizeWorld({
-                      ...full,
-                      id: undefined,
-                      name: `${full.name} (Kopie)`,
-                    });
-                    await repository.save(copy);
-                    await reload();
-                  })
-                }
-              >
-                Duplizieren
-              </button>
-              <button
-                type="button"
-                className="ghost danger"
-                onClick={() =>
-                  run(async () => {
-                    if (
-                      !window.confirm(
-                        `„${world.name}“ endgültig löschen? Exportiere sie vorher, wenn du sie behalten willst.`,
-                      )
-                    )
-                      return;
-                    await repository.remove(world.id);
-                    await reload();
-                  })
-                }
-              >
-                Löschen
-              </button>
+              <details className="more-menu">
+                <summary aria-label="Weitere Aktionen">⋯</summary>
+                <div className="more-menu-list">
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() =>
+                      run(async () => {
+                        const full = await repository.get(world.id);
+                        downloadJson(`${safeFileName(full.name)}.pnpworld.json`, full);
+                      })
+                    }
+                  >
+                    Exportieren
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() =>
+                      run(async () => {
+                        const full = await repository.get(world.id);
+                        const copy = normalizeWorld({
+                          ...full,
+                          id: undefined,
+                          name: `${full.name} (Kopie)`,
+                        });
+                        await repository.save(copy);
+                        await reload();
+                      })
+                    }
+                  >
+                    Duplizieren
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost danger"
+                    onClick={() =>
+                      run(async () => {
+                        if (
+                          !window.confirm(
+                            `„${world.name}“ endgültig löschen? Exportiere sie vorher, wenn du sie behalten willst.`,
+                          )
+                        )
+                          return;
+                        await repository.remove(world.id);
+                        await reload();
+                      })
+                    }
+                  >
+                    Löschen
+                  </button>
+                </div>
+              </details>
             </div>
           </article>
         ))}

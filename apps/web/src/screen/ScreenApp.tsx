@@ -9,6 +9,7 @@ import { useRemaining } from '../lib/deadline';
 import { formatSeconds } from '../lib/hooks';
 import { useGameConnection } from '../lib/socket';
 import { useWorldTheme } from '../lib/theme';
+import { FullscreenButton, toggleFullscreen } from '../components/Fullscreen';
 
 const SCREEN_AUTH = { role: 'screen' as const };
 
@@ -39,11 +40,7 @@ export function ScreenApp() {
             }
           : undefined
       }
-      onDoubleClick={() => {
-        if (!document.fullscreenElement)
-          void document.documentElement.requestFullscreen?.().catch(() => undefined);
-        else void document.exitFullscreen();
-      }}
+      onDoubleClick={() => void toggleFullscreen()}
     >
       {!view || view.role !== 'screen' ? (
         <div className="screen-center">
@@ -59,7 +56,9 @@ export function ScreenApp() {
       ) : (
         <ScreenContent view={view} joinUrl={joinUrl} altUrls={info?.joinUrls.slice(1) ?? []} />
       )}
-      <span className="screen-hint">Doppelklick: Vollbild</span>
+      <div className="screen-hint">
+        <FullscreenButton className="screen-fs" />
+      </div>
     </main>
   );
 }

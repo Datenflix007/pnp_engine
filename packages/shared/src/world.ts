@@ -149,7 +149,72 @@ export interface GameMap {
   /** Seitenverhältnis Breite/Höhe. */
   aspect: number;
   locations: MapLocation[];
+  /** Bearbeitbare Zeichnung aus dem Kartenzeichner; daraus wird imageUrl erzeugt. */
+  drawing?: MapDrawing;
 }
+
+/** Zeichnung des Kartenzeichners. Koordinaten in Pixeln der Zeichenfläche. */
+export interface MapDrawing {
+  width: number;
+  height: number;
+  /** Hintergrund-Vorlage (z. B. pergament, see, nacht). */
+  background: string;
+  /** Rahmen (z. B. keiner, linie, buchmalerei). */
+  frame: string;
+  grid: MapGrid;
+  shapes: MapShape[];
+}
+
+export interface MapGrid {
+  kind: 'none' | 'square' | 'hex';
+  size: number;
+  opacity: number;
+}
+
+export type MapShape =
+  | {
+      id: string;
+      kind: 'terrain';
+      /** Gelände-Textur oder 'radierer'. */
+      terrain: string;
+      /** Pinselbreite (bei offenen Strichen). */
+      width: number;
+      /** Geschlossene Fläche statt Pinselstrich. */
+      closed: boolean;
+      /** Flache Liste x0,y0,x1,y1,… */
+      points: number[];
+    }
+  | {
+      id: string;
+      kind: 'path';
+      style: string;
+      width: number;
+      points: number[];
+    }
+  | {
+      id: string;
+      kind: 'stamp';
+      stamp: string;
+      x: number;
+      y: number;
+      scale: number;
+      rotation: number;
+      flip: boolean;
+    }
+  | {
+      id: string;
+      kind: 'text';
+      text: string;
+      x: number;
+      y: number;
+      size: number;
+      rotation: number;
+      /** Schrift aus den Darstellungs-Schriften (z. B. grenze, uncial). */
+      font: string;
+      color: string;
+      /** Krümmung: 0 gerade, positiv nach oben gewölbt. */
+      curve: number;
+    };
 
 export interface Handout {
   id: string;

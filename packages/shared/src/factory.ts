@@ -18,7 +18,9 @@ import {
   type ItemDef,
   type ItemEffect,
   type ItemStack,
+  type MapDrawing,
   type MapLocation,
+  type MapShape,
   type NpcDef,
   type Quest,
   type QuestObjective,
@@ -227,7 +229,108 @@ export function createMap(partial: Partial<GameMap> = {}): GameMap {
     ...(partial.imageUrl === undefined ? {} : { imageUrl: partial.imageUrl }),
     aspect: partial.aspect ?? 1.5,
     locations: partial.locations ?? [],
+    ...(partial.drawing === undefined ? {} : { drawing: partial.drawing }),
   };
+}
+
+export function createDrawing(partial: Partial<MapDrawing> = {}): MapDrawing {
+  return {
+    width: partial.width ?? 1500,
+    height: partial.height ?? 1000,
+    background: partial.background ?? 'pergament',
+    frame: partial.frame ?? 'linie',
+    grid: partial.grid ?? { kind: 'none', size: 60, opacity: 0.25 },
+    shapes: partial.shapes ?? [],
+  };
+}
+
+function normalizeNumbers(value: unknown): number[] {
+  return (Array.isArray(value) ? value : [])
+    .map((entry) =>
+      typeof entry === 'number' && Number.isFinite(entry) ? Math.round(entry * 10) / 10 : NaN,
+    )
+    .filter((entry) => !Number.isNaN(entry));
+}
+
+/** Toleranter Import einer Kartenzeichnung; unbrauchbare Formen werden verworfen. */
+export function normalizeDrawing(value: unknown): MapDrawing | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const raw = value as Record<string, unknown>;
+  const n = (input: unknown, fallback: number, min: number, max: number) =>
+    typeof input === 'number' && Number.isFinite(input)
+      ? Math.min(max, Math.max(min, input))
+      : fallback;
+  const s = (input: unknown, fallback = '') => (typeof input === 'string' ? input : fallback);
+  const gridRaw = (typeof raw.grid === 'object' && raw.grid !== null ? raw.grid : {}) as Record<
+    string,
+    unknown
+  >;
+  const gridKind = gridRaw.kind === 'square' || gridRaw.kind === 'hex' ? gridRaw.kind : 'none';
+  const shapes: MapShape[] = [];
+  for (const entry of Array.isArray(raw.shapes) ? raw.shapes : []) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const shape = entry as Record<string, unknown>;
+    const id = s(shape.id) || createId('shape');
+    if (shape.kind === 'terrain' || shape.kind === 'path') {
+      const points = normalizeNumbers(shape.points);
+      if (points.length < 2 || points.length % 2 !== 0) continue;
+      if (shape.kind === 'terrain')
+        shapes.push({
+          id,
+          kind: 'terrain',
+          terrain: s(shape.terrain, 'land') || 'land',
+          width: n(shape.width, 40, 1, 600),
+          closed: shape.closed === true,
+          points,
+        });
+      else
+        shapes.push({
+          id,
+          kind: 'path',
+          style: s(shape.style, 'weg') || 'weg',
+          width: n(shape.width, 8, 1, 200),
+          points,
+        });
+    } else if (shape.kind === 'stamp') {
+      shapes.push({
+        id,
+        kind: 'stamp',
+        stamp: s(shape.stamp, 'baum-rund') || 'baum-rund',
+        x: n(shape.x, 0, -10000, 10000),
+        y: n(shape.y, 0, -10000, 10000),
+        scale: n(shape.scale, 1, 0.05, 20),
+        rotation: n(shape.rotation, 0, -360, 360),
+        flip: shape.flip === true,
+      });
+    } else if (shape.kind === 'text') {
+      const text = s(shape.text);
+      if (!text) continue;
+      shapes.push({
+        id,
+        kind: 'text',
+        text,
+        x: n(shape.x, 0, -10000, 10000),
+        y: n(shape.y, 0, -10000, 10000),
+        size: n(shape.size, 32, 4, 400),
+        rotation: n(shape.rotation, 0, -360, 360),
+        font: s(shape.font, 'grenze') || 'grenze',
+        color: /^#[0-9a-f]{6}$/i.test(s(shape.color)) ? s(shape.color) : '#2b2118',
+        curve: n(shape.curve, 0, -100, 100),
+      });
+    }
+  }
+  return createDrawing({
+    width: Math.round(n(raw.width, 1500, 200, 6000)),
+    height: Math.round(n(raw.height, 1000, 200, 6000)),
+    background: s(raw.background, 'pergament') || 'pergament',
+    frame: s(raw.frame, 'linie') || 'linie',
+    grid: {
+      kind: gridKind,
+      size: n(gridRaw.size, 60, 10, 500),
+      opacity: n(gridRaw.opacity, 0.25, 0, 1),
+    },
+    shapes,
+  });
 }
 
 export function createHandout(partial: Partial<Handout> = {}): Handout {
@@ -541,6 +644,9 @@ export function normalizeWorld(input: unknown): World {
         description: str(map.description),
         ...(imageUrl === undefined ? {} : { imageUrl }),
         aspect: Math.min(4, Math.max(0.25, num(map.aspect, 1.5))),
+        ...(normalizeDrawing(map.drawing)
+          ? { drawing: normalizeDrawing(map.drawing) as MapDrawing }
+          : {}),
         locations: arr(map.locations)
           .filter(isObject)
           .map((location) => {
