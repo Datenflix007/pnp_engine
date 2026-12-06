@@ -5,12 +5,17 @@ import {
   type GameMap,
   type MapLocation,
 } from '@pnp-engine/shared';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { EmojiInput, ImageField, ItemStackEditor } from '../../components/fields';
 import { MapView } from '../../components/MapView';
 import { Field, NumberInput, Select, TextArea, TextInput, Toggle } from '../../components/ui';
 import type { EditorProps } from '../WorldEditor';
 import { DetailActions } from './ListDetail';
+
+// Der Kartenzeichner ist groß (Stempel, Vorlagen) und wird erst beim Öffnen geladen.
+const MapPainter = lazy(() =>
+  import('./MapPainter').then((module) => ({ default: module.MapPainter })),
+);
 
 const LOCATION_ICONS = [
   '📍',
@@ -37,6 +42,7 @@ export function MapEditor({ world, update }: EditorProps) {
   const [mapId, setMapId] = useState<string | undefined>(world.maps[0]?.id);
   const [locationId, setLocationId] = useState<string>();
   const [addMode, setAddMode] = useState(true);
+  const [painting, setPainting] = useState(false);
   const map = world.maps.find((candidate) => candidate.id === mapId) ?? world.maps[0];
   const mapIndex = map ? world.maps.findIndex((candidate) => candidate.id === map.id) : -1;
   const location = map?.locations.find((candidate) => candidate.id === locationId);
@@ -54,6 +60,23 @@ export function MapEditor({ world, update }: EditorProps) {
 
   return (
     <div className="map-editor">
+      {painting && map ? (
+        <Suspense
+          fallback={<div className="painter painter-loading">Kartenzeichner wird geladen …</div>}
+        >
+          <MapPainter
+            map={map}
+            onClose={() => setPainting(false)}
+            onSave={(drawing, imageUrl) =>
+              setMap((draft) => {
+                draft.drawing = drawing;
+                draft.imageUrl = imageUrl;
+                draft.aspect = Math.round((drawing.width / drawing.height) * 1000) / 1000;
+              })
+            }
+          />
+        </Suspense>
+      ) : null}
       <div className="map-tabs">
         {world.maps.map((candidate) => (
           <button
@@ -90,9 +113,12 @@ export function MapEditor({ world, update }: EditorProps) {
                 onChange={setAddMode}
                 label="Klick auf die Karte setzt einen neuen Ort"
               />
-              <span className="muted small">
-                Orte ziehen zum Verschieben · anklicken zum Bearbeiten
+              <span className="muted small grow">
+                Orte ziehen zum Verschieben, anklicken zum Bearbeiten
               </span>
+              <button type="button" className="primary" onClick={() => setPainting(true)}>
+                {map.drawing ? 'Karte weiterzeichnen' : 'Karte zeichnen'}
+              </button>
             </div>
             <MapView
               imageUrl={map.imageUrl}
@@ -304,8 +330,18 @@ export function MapEditor({ world, update }: EditorProps) {
                     }
                   />
                 </Field>
+                <div className="paint-callout">
+                  <p>
+                    {map.drawing
+                      ? 'Dieses Kartenbild stammt aus dem Kartenzeichner.'
+                      : 'Zeichne die Karte selbst – mit Vorlagen, Gelände-Pinseln und über 130 Stempeln im Stil der Buchmalerei – oder lade ein Bild hoch.'}
+                  </p>
+                  <button type="button" className="primary" onClick={() => setPainting(true)}>
+                    {map.drawing ? 'Karte weiterzeichnen' : 'Karte zeichnen'}
+                  </button>
+                </div>
                 <ImageField
-                  label="Kartenbild"
+                  label="Oder eigenes Kartenbild"
                   value={map.imageUrl}
                   maxSize={2000}
                   onAspect={(aspect) => setMap((draft) => void (draft.aspect = aspect))}
@@ -313,6 +349,8 @@ export function MapEditor({ world, update }: EditorProps) {
                     setMap((draft) => {
                       if (imageUrl) draft.imageUrl = imageUrl;
                       else delete draft.imageUrl;
+                      // Ein hochgeladenes Bild ersetzt die Zeichnung.
+                      delete draft.drawing;
                     })
                   }
                 />

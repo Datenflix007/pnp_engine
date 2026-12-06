@@ -5,6 +5,7 @@ import { Tabs } from '../components/ui';
 import { IS_PAGES_BUILD } from '../lib/env';
 import { navigate } from '../lib/hooks';
 import { useGameConnection } from '../lib/socket';
+import { FullscreenButton } from '../components/Fullscreen';
 import { ThemePreviewContext, useWorldTheme } from '../lib/theme';
 import { BrowserWorldRepository, ServerWorldRepository, type WorldRepository } from '../lib/worlds';
 import { LiveView } from './LiveView';
@@ -115,13 +116,23 @@ function ServerGm() {
             active={tab}
             onChange={setTab}
           />
-          <span className={`pill status-${connection.status}`}>
+          <span
+            className={`conn-dot status-${connection.status}`}
+            title={
+              connection.status === 'online'
+                ? 'Mit dem Spielserver verbunden'
+                : connection.status === 'connecting'
+                  ? 'Verbinde …'
+                  : 'Verbindung getrennt'
+            }
+          >
             {connection.status === 'online'
-              ? '● verbunden'
+              ? ''
               : connection.status === 'connecting'
-                ? '… verbinde'
-                : '○ getrennt'}
+                ? 'verbinde …'
+                : 'getrennt'}
           </span>
+          <FullscreenButton className="topbar-icon" />
           <button
             type="button"
             className="ghost small"

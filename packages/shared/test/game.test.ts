@@ -556,3 +556,28 @@ describe('Kapitel und Quests', () => {
     expect(projectForScreen(session).theme.palette).toBe('nacht');
   });
 });
+
+describe('Kartenzeichnung', () => {
+  it('normalisiert Formen tolerant und verwirft Unbrauchbares', async () => {
+    const { normalizeDrawing } = await import('../src/index.js');
+    const drawing = normalizeDrawing({
+      width: 99999,
+      background: 'see',
+      grid: { kind: 'hex', size: 40 },
+      shapes: [
+        { kind: 'terrain', terrain: 'wald', width: 50, points: [1, 2, 3.333, 4] },
+        { kind: 'terrain', points: [1, 2, 3] },
+        { kind: 'stamp', stamp: 'burg', x: 10, y: 20, scale: 2 },
+        { kind: 'text', text: '' },
+        { kind: 'text', text: 'Morhaven', color: 'rot' },
+        { kind: 'unbekannt' },
+      ],
+    });
+    expect(drawing?.width).toBe(6000);
+    expect(drawing?.grid.kind).toBe('hex');
+    expect(drawing?.shapes.map((shape) => shape.kind)).toEqual(['terrain', 'stamp', 'text']);
+    const text = drawing?.shapes[2];
+    expect(text?.kind === 'text' && text.color).toBe('#2b2118');
+    expect(normalizeDrawing('kaputt')).toBeUndefined();
+  });
+});
