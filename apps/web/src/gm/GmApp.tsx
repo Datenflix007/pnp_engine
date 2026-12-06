@@ -109,7 +109,17 @@ function ServerGm() {
           </button>
           <Tabs
             tabs={[
-              { id: 'live', label: session ? `▶ Live: ${session.world.name}` : 'Live-Runde' },
+              {
+                id: 'live',
+                label: session ? (
+                  <>
+                    <span className="live-dot" aria-hidden="true" />
+                    Spieltisch
+                  </>
+                ) : (
+                  'Spieltisch'
+                ),
+              },
               { id: 'prep', label: 'Vorbereitung' },
               { id: 'settings', label: 'Einstellungen' },
             ]}

@@ -1,3 +1,4 @@
+import { DieShape } from '../components/Dice';
 import {
   EQUIP_SLOT_LABELS,
   ITEM_CATEGORY_LABELS,
@@ -159,7 +160,7 @@ export function CharacterTab({ view, act, onLeave }: TabProps & { onLeave: () =>
                   </span>
                   {member.hp !== undefined ? (
                     <span className="hp-chip">
-                      ❤️ {member.hp}/{member.maxHp}
+                      {member.hp}/{member.maxHp} LP
                     </span>
                   ) : null}
                 </li>
@@ -227,9 +228,9 @@ export function InventoryTab({ view, act }: TabProps) {
           {character.inventory.length}
           {character.inventorySlots ? ` / ${character.inventorySlots}` : ''} Plätze
         </span>
-        <span>⚖️ {Math.round(weight * 10) / 10}</span>
+        <span>Last {Math.round(weight * 10) / 10}</span>
         <span>
-          💰 {character.gold} {view.currencyName}
+          {character.gold} {view.currencyName}
         </span>
       </div>
       {equipped.length > 0 ? (
@@ -493,7 +494,7 @@ export function MapTab({ view, act }: TabProps) {
               type="button"
               onClick={() => void act({ type: 'PLAYER_MOVE', locationId: location.id })}
             >
-              🚶 Hierher gehen
+              Hierher gehen
             </button>
           ) : null}
         </section>
@@ -539,7 +540,7 @@ export function ChatTab({ view, act }: TabProps) {
             <span className="chat-meta">
               {nameOf(message.from)}
               {message.to !== 'all'
-                ? ` → ${message.to === view.you.id ? 'dich' : nameOf(message.to)} 🔒`
+                ? ` → ${message.to === view.you.id ? 'dich' : nameOf(message.to)} (privat)`
                 : ''}
             </span>
             <span>{message.text}</span>
@@ -548,11 +549,11 @@ export function ChatTab({ view, act }: TabProps) {
       </ul>
       <div className="chat-compose">
         <select value={to} onChange={(event) => setTo(event.target.value)} aria-label="Empfänger">
-          <option value="gm">🔒 an die Spielleitung</option>
+          <option value="gm">An die Spielleitung (privat)</option>
           <option value="all">an alle</option>
           {talkableNpcs.map((npc) => (
             <option key={npc.id} value={`npc:${npc.id}`}>
-              🗣️ an {npc.name}
+              An {npc.name}
             </option>
           ))}
         </select>
@@ -573,53 +574,153 @@ export function ChatTab({ view, act }: TabProps) {
   );
 }
 
+const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100];
+
+/** Würfelbecher: Würfel antippen sammelt sie, „Würfeln“ wirft alle zusammen. */
 export function DiceTab({ view, act }: TabProps) {
-  const [expression, setExpression] = useState('1d20');
+  const [pool, setPool] = useState<Record<number, number>>({});
+  const [modifier, setModifier] = useState(0);
   const [secret, setSecret] = useState(false);
-  const mine = [...view.rolls].reverse();
-  const roll = (value: string) => act({ type: 'DICE_ROLL', expression: value, secret });
+  const [custom, setCustom] = useState('');
+  const log = [...view.rolls].reverse();
+  const expression =
+    DICE_SIDES.filter((sides) => pool[sides])
+      .map((sides) => `${pool[sides]}d${sides}`)
+      .join('+') + (modifier ? `${modifier > 0 ? '+' : '-'}${Math.abs(modifier)}` : '');
+  const label = expression.replace(/d/g, 'W');
+  const empty = DICE_SIDES.every((sides) => !pool[sides]);
+  const roll = async (value: string) => {
+    if (await act({ type: 'DICE_ROLL', expression: value, secret })) {
+      setPool({});
+      setModifier(0);
+    }
+  };
+
   return (
-    <div className="stack">
-      <div className="dice-grid">
-        {['1d4', '1d6', '1d8', '1d10', '1d12', '1d20', '2d6', '1d100'].map((preset) => (
-          <button type="button" key={preset} className="die" onClick={() => void roll(preset)}>
-            {preset.replace('1d', 'W').replace('d', 'W')}
+    <div className="stack dice-tab">
+      <section className="card dice-tray">
+        <div className="dice-row">
+          {DICE_SIDES.map((sides) => (
+            <button
+              type="button"
+              key={sides}
+              className={pool[sides] ? 'die-button picked' : 'die-button'}
+              onClick={() => setPool({ ...pool, [sides]: (pool[sides] ?? 0) + 1 })}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setPool({ ...pool, [sides]: Math.max(0, (pool[sides] ?? 0) - 1) });
+              }}
+              aria-label={`W${sides} hinzufügen`}
+            >
+              <DieShape sides={sides} size={34} />
+              <span>W{sides}</span>
+              {pool[sides] ? <span className="die-count">{pool[sides]}</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className="dice-pool">
+          <div className="modifier">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Modifikator verringern"
+              onClick={() => setModifier(modifier - 1)}
+            >
+              −
+            </button>
+            <span title="Modifikator">{modifier >= 0 ? `+${modifier}` : modifier}</span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Modifikator erhöhen"
+              onClick={() => setModifier(modifier + 1)}
+            >
+              +
+            </button>
+          </div>
+          <button
+            type="button"
+            className="roll-button"
+            disabled={empty}
+            onClick={() => void roll(expression)}
+          >
+            {empty ? 'Würfel antippen' : `${label} würfeln`}
           </button>
-        ))}
-      </div>
-      <div className="row">
-        <input
-          type="text"
-          value={expression}
-          onChange={(event) => setExpression(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && void roll(expression)}
-        />
-        <button type="button" onClick={() => void roll(expression)}>
-          Würfeln
-        </button>
-      </div>
-      <label className="checkbox">
-        <input
-          type="checkbox"
-          checked={secret}
-          onChange={(event) => setSecret(event.target.checked)}
-        />{' '}
-        Nur für mich und die Spielleitung
-      </label>
-      <ul className="roll-log">
-        {mine.map((entry) => (
-          <li key={entry.id} className={entry.by === view.you.id ? 'mine' : ''}>
-            <span>
-              {entry.by === view.you.id ? 'Du' : (view.names[entry.by] ?? '?')}{' '}
-              {entry.secret ? '🔒' : ''} · {entry.result.expression}
-            </span>
-            <span className="roll-detail">
-              [{entry.result.rolls.map((die) => die.value).join(', ')}]
-            </span>
-            <strong>{entry.result.total}</strong>
-          </li>
-        ))}
-      </ul>
+          {!empty ? (
+            <button type="button" className="ghost small" onClick={() => setPool({})}>
+              Leeren
+            </button>
+          ) : null}
+        </div>
+        <label className="checkbox secret-roll">
+          <input
+            type="checkbox"
+            checked={secret}
+            onChange={(event) => setSecret(event.target.checked)}
+          />{' '}
+          Verdeckt (nur du und die Spielleitung)
+        </label>
+        <details className="custom-roll">
+          <summary>Eigener Ausdruck</summary>
+          <form
+            className="row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (custom.trim()) void roll(custom.trim());
+            }}
+          >
+            <input
+              type="text"
+              placeholder="z. B. 3d6+2"
+              value={custom}
+              onChange={(event) => setCustom(event.target.value)}
+            />
+            <button type="submit" className="secondary">
+              Würfeln
+            </button>
+          </form>
+        </details>
+      </section>
+
+      {log.length === 0 ? <Empty>Noch nichts gewürfelt.</Empty> : null}
+      <ol className="roll-cards">
+        {log.map((entry, index) => {
+          const mine = entry.by === view.you.id;
+          return (
+            <li
+              key={entry.id}
+              className={`roll-card${mine ? ' mine' : ''}${index === 0 ? ' latest' : ''}`}
+            >
+              <div className="roll-card-head">
+                <strong>{mine ? 'Du' : (view.names[entry.by] ?? 'Jemand')}</strong>
+                <span className="muted">
+                  {entry.result.expression.replace(/d/g, 'W')}
+                  {entry.secret ? ' · verdeckt' : ''}
+                </span>
+              </div>
+              <div className="roll-card-body">
+                <span className="roll-dice">
+                  {entry.result.rolls.map((die, dieIndex) => (
+                    <span
+                      key={dieIndex}
+                      className={`roll-die${die.value === die.sides ? ' crit' : ''}${die.value === 1 ? ' fumble' : ''}`}
+                    >
+                      <DieShape sides={die.sides} size={30} value={die.value} />
+                    </span>
+                  ))}
+                  {entry.result.modifier ? (
+                    <span className="roll-mod">
+                      {entry.result.modifier > 0 ? '+' : '−'}
+                      {Math.abs(entry.result.modifier)}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="roll-total">{entry.result.total}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

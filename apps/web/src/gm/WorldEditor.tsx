@@ -1,6 +1,7 @@
 import type { World } from '@pnp-engine/shared';
 import { useEffect, useRef, useState } from 'react';
-import { Tabs, useAction, useToast } from '../components/ui';
+import { Glyph } from '../components/Glyph';
+import { useAction, useToast } from '../components/ui';
 import { downloadJson, safeFileName } from '../lib/files';
 import { request, type GameSocket } from '../lib/socket';
 import { useThemePreview } from '../lib/theme';
@@ -91,18 +92,52 @@ export function WorldEditor({
   }, [saveState]);
 
   const props: EditorProps = { world, update };
-  const tabs: { id: TabId; label: string; badge?: number }[] = [
-    { id: 'general', label: 'Allgemein' },
-    { id: 'items', label: 'Items', badge: world.items.length },
-    { id: 'characters', label: 'Charaktervorlagen', badge: world.characterTemplates.length },
-    { id: 'npcs', label: 'NPCs', badge: world.npcs.length },
-    { id: 'maps', label: 'Karten & Orte', badge: world.maps.length },
-    { id: 'relations', label: 'Beziehungen', badge: world.relations.length },
-    { id: 'stages', label: `${world.theme.stageLabel}`, badge: world.stages.length },
-    { id: 'quests', label: 'Quests', badge: world.quests.length },
-    { id: 'handouts', label: 'Handouts', badge: world.handouts.length },
-    { id: 'events', label: 'Ereignisse', badge: world.eventTemplates.length },
-    { id: 'theme', label: 'Darstellung' },
+  const groups: {
+    label: string;
+    entries: { id: TabId; label: string; glyph: string; count?: number }[];
+  }[] = [
+    {
+      label: 'Welt',
+      entries: [
+        { id: 'general', label: 'Überblick & Regeln', glyph: 'book' },
+        { id: 'theme', label: 'Darstellung', glyph: 'quill' },
+      ],
+    },
+    {
+      label: 'Figuren',
+      entries: [
+        {
+          id: 'characters',
+          label: 'Spielfiguren',
+          glyph: 'hero',
+          count: world.characterTemplates.length,
+        },
+        { id: 'npcs', label: 'NPCs', glyph: 'mask', count: world.npcs.length },
+        { id: 'relations', label: 'Beziehungen', glyph: 'network', count: world.relations.length },
+      ],
+    },
+    {
+      label: 'Schauplätze',
+      entries: [{ id: 'maps', label: 'Karten & Orte', glyph: 'map', count: world.maps.length }],
+    },
+    {
+      label: 'Handlung',
+      entries: [
+        {
+          id: 'stages',
+          label: world.theme.stageLabel || 'Kapitel',
+          glyph: 'scroll',
+          count: world.stages.length,
+        },
+        { id: 'quests', label: 'Quests', glyph: 'quill', count: world.quests.length },
+        { id: 'handouts', label: 'Handouts', glyph: 'book', count: world.handouts.length },
+        { id: 'events', label: 'Ereignisse', glyph: 'bolt', count: world.eventTemplates.length },
+      ],
+    },
+    {
+      label: 'Ausrüstung',
+      entries: [{ id: 'items', label: 'Gegenstände', glyph: 'bag', count: world.items.length }],
+    },
   ];
 
   return (
@@ -117,7 +152,7 @@ export function WorldEditor({
             onClose();
           }}
         >
-          ← Alle Welten
+          ← Welten
         </button>
         <h1>{world.name}</h1>
         <span className={`save-state save-${saveState}`}>
@@ -145,7 +180,7 @@ export function WorldEditor({
                 }, 'In die laufende Runde übernommen.')
               }
             >
-              ⟳ In laufende Runde übernehmen
+              In laufende Runde übernehmen
             </button>
           ) : null}
           <button
@@ -157,7 +192,28 @@ export function WorldEditor({
           </button>
         </div>
       </div>
-      <Tabs tabs={tabs} active={tab} onChange={setTab} />
+      <nav className="editor-nav" aria-label="Bereiche der Welt">
+        {groups.map((group) => (
+          <div key={group.label} className="editor-nav-group">
+            <span className="editor-nav-label">{group.label}</span>
+            {group.entries.map((entry) => (
+              <button
+                type="button"
+                key={entry.id}
+                className={tab === entry.id ? 'editor-nav-item active' : 'editor-nav-item'}
+                aria-current={tab === entry.id ? 'page' : undefined}
+                onClick={() => setTab(entry.id)}
+              >
+                <Glyph name={entry.glyph} size={18} />
+                <span className="grow">{entry.label}</span>
+                {entry.count !== undefined ? (
+                  <span className="editor-nav-count">{entry.count}</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
       <div className="editor-body">
         {tab === 'general' ? <GeneralEditor {...props} /> : null}
         {tab === 'items' ? <ItemEditor {...props} /> : null}

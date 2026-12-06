@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DieShape } from '../../components/Dice';
 import { Toggle } from '../../components/ui';
 import type { LiveProps } from '../LiveView';
 
@@ -100,28 +101,40 @@ export function ChatPanel({ session, act }: LiveProps) {
               className="chip"
               onClick={() => void act({ type: 'DICE_ROLL', expression: preset, secret })}
             >
-              {preset}
+              {preset.replace('d', 'W')}
             </button>
           ))}
         </div>
         <Toggle checked={secret} onChange={setSecret} label="Verdeckt würfeln (nur du siehst es)" />
-        <ul className="roll-log">
+        <ol className="roll-cards">
           {[...session.rolls]
             .reverse()
             .slice(0, 15)
             .map((roll) => (
-              <li key={roll.id}>
-                <span>
-                  {nameOf(roll.by)} {roll.secret ? '🔒' : ''} ·{' '}
-                  {roll.label || roll.result.expression}
-                </span>
-                <span className="roll-detail">
-                  [{roll.result.rolls.map((die) => die.value).join(', ')}]
-                </span>
-                <strong>{roll.result.total}</strong>
+              <li key={roll.id} className={`roll-card${roll.by === 'gm' ? ' mine' : ''}`}>
+                <div className="roll-card-head">
+                  <strong>{nameOf(roll.by)}</strong>
+                  <span className="muted">
+                    {(roll.label || roll.result.expression).replace(/(\d)d(\d)/g, '$1W$2')}
+                    {roll.secret ? ' · verdeckt' : ''}
+                  </span>
+                </div>
+                <div className="roll-card-body">
+                  <span className="roll-dice">
+                    {roll.result.rolls.map((die, index) => (
+                      <span
+                        key={index}
+                        className={`roll-die${die.value === die.sides ? ' crit' : ''}${die.value === 1 ? ' fumble' : ''}`}
+                      >
+                        <DieShape sides={die.sides} size={26} value={die.value} />
+                      </span>
+                    ))}
+                  </span>
+                  <span className="roll-total">{roll.result.total}</span>
+                </div>
               </li>
             ))}
-        </ul>
+        </ol>
       </section>
     </div>
   );

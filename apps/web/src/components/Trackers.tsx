@@ -63,7 +63,7 @@ export function TrackerDisplay({
       <span className="tracker-icon">{tracker.icon}</span>
       <span className="tracker-name">
         {tracker.name}
-        {tracker.public === false ? ' 🔒' : ''}
+        {tracker.public === false ? ' (geheim)' : ''}
       </span>
       {tracker.clock ? (
         <ClockFace value={tracker.value - tracker.min} max={span} size={large ? 72 : 40} />
